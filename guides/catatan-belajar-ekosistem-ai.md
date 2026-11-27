@@ -9,6 +9,9 @@
 > **Pembaruan keempat:** Bagian 2.13 (waspada layanan API murah: model masking dan kecurangan reseller) dan 6.7 (freellmapi: router gratis lintas penyedia, perbandingan dengan OpenRouter, dan cara memakainya), plus baris baru di matriks 11.4, keamanan, glosarium, daftar belum terverifikasi, tanya-jawab, dan sumber.
 > **Pembaruan kelima:** Bagian 5.7 sampai 5.10 (oh-my-hermes dan alternatifnya, OpenBot, Hermes di VPS dengan PC sebagai "tangan", Tailscale dan SSH) dan 6.8 (fallback di dalam agen vs di gateway), plus baris baru di matriks 11.4, keamanan, glosarium, daftar belum terverifikasi, tanya-jawab, dan sumber.
 > **Pembaruan keenam:** Bagian 5.11 (AI Agent vs Agentic AI) dan 2.14 (fine-tuning dan alat yang direkomendasikan), plus butir baru di keamanan, glosarium, daftar belum terverifikasi, tanya-jawab (kini 1 sampai 50), dan sumber. **Tabel 11.4, butir Bagian 12, dan istilah Bagian 13 kini diurutkan menaik (A sampai Z).**
+> **Pembaruan ketujuh:** Bagian 2.15 (LLM dan spesifikasi minimum model lokal), 2.16 (OpenAI-compatible), 5.12 (agent harness), 9.19 sampai 9.22 (Freebuff, Omnirush, opencode-free-bridge, CodeBuddy), dan 10.12 (Cody), plus baris baru di matriks 11.4 dan butir baru di keamanan, glosarium, daftar belum terverifikasi, tanya-jawab (kini 1 sampai 59), dan sumber. Urutan menaik (A sampai Z) di 11.4, Bagian 12, dan Bagian 13 tetap dipertahankan.
+> **Pembaruan kedelapan:** Bagian 3.10 (LibreChat), 5.13 (agent-device), 6.9 (Free Claude Code), serta 9.23 dan 9.24 (Pi dan DeepSeek Harness), plus baris baru di matriks 11.4 dan butir baru di keamanan, glosarium, daftar belum terverifikasi, tanya-jawab (kini 1 sampai 64), dan sumber. Urutan menaik (A sampai Z) di 11.4, Bagian 12, dan Bagian 13 tetap dipertahankan.
+> **Pembaruan kesembilan:** Bagian 5.14 sampai 5.17 (Cognee, codebase-memory-mcp, box dari Simular, SwarmChat) dan 9.25 (ECC, termasuk pemasangan di Antigravity dan DeepSeek Harness), plus baris baru di matriks 11.4 dan butir baru di keamanan, glosarium, daftar belum terverifikasi, tanya-jawab (kini 1 sampai 69), dan sumber. Urutan menaik (A sampai Z) di 11.4, Bagian 12, dan Bagian 13 tetap dipertahankan.
 
 ---
 
@@ -485,6 +488,102 @@ Bintang GitHub saat itu: LLaMA-Factory 68,4 ribu, Unsloth 53,9 ribu, TRL 17,6 ri
 
 **Dalam empat lapisan:** fine-tuning berada di **bengkel di luar empat lapisan** (lihat 2.11); hasilnya baru dipakai di lapisan 4 lokal.
 
+### 2.15 LLM dan spesifikasi minimum untuk menjalankannya di PC lokal
+
+**LLM (Large Language Model)** adalah model AI berskala besar yang dilatih dari teks dalam jumlah sangat besar untuk memprediksi kata (token) berikutnya. Dari kemampuan itu ia bisa menjawab, menulis, menerjemahkan, merangkum, dan membuat kode. "Large" merujuk pada jumlah **parameter** (bobot) yang berjumlah miliaran. Contoh: GPT, Claude, Gemini, Llama, Qwen, DeepSeek, GLM. Dalam empat lapisan, LLM adalah "otak" di lapisan 4; bila dijalankan di komputer sendiri, itu lapisan 4 versi lokal.
+
+**Istilah dasar:** *parameter* (7B = 7 miliar bobot); *token* (potongan teks, dasar kuota dan biaya); *konteks* (jumlah token yang bisa dilihat sekaligus); *inferensi vs pelatihan* (menjalankan jauh lebih ringan daripada melatih); *kuantisasi* (memperkecil presisi bobot, mis. 4-bit; Q4_K_M adalah titik tengah bawaan yang umum).
+
+**Rumus memori:**
+
+```
+memori ≈ bobot model + KV cache (naik bila konteks panjang) + overhead runtime
+bobot  ≈ (jumlah parameter × bit per bobot) ÷ 8   →  7B @ 4-bit ≈ 3,5 GB (teoretis)
+```
+
+Dalam praktik, model 7B pada Q4_K_M butuh sekitar 4 sampai 5 GB (kira-kira 0,6 GB per miliar parameter). Pada presisi penuh (FP16), tiap miliar parameter butuh sekitar 2 GB (7B ≈ 14 GB).
+
+**Spesifikasi menurut ukuran model (Q4_K_M).** Yang menentukan model apa yang muat adalah **VRAM GPU** (atau memori terpadu pada Mac Apple Silicon), bukan CPU.
+
+| VRAM / memori terpadu | Model yang muat | Catatan |
+|---|---|---|
+| ~2 sampai 4 GB | 1 sampai 3B | Sangat kecil; terbatas |
+| **8 GB** | **7 sampai 8B** | Minimum praktis: chat, ringkasan, coding sederhana |
+| 12 GB | ~14B | Satu sumber menyebut 14B perlu 12 GB, sumber lain 8 sampai 10 GB |
+| 16 GB | 14 sampai 24B | |
+| 24 GB | ~32B | Dianggap "sweet spot" oleh satu panduan |
+| 40 GB atau lebih | 70B | Sekitar 40 GB pada Q4_K_M; 48 sampai 96 GB lebih lega |
+
+Menurut satu panduan, minimum hardware 2026 adalah GPU 8 GB VRAM atau Mac Apple Silicon 16 GB memori terpadu untuk model kelas 7B; GPU kira-kira 10 kali lebih menentukan kecepatan daripada CPU.
+
+**Tanpa GPU (CPU saja):** bisa, tetapi lambat: sekitar 5 sampai 15 token per detik untuk 7B (dibanding 90+ pada RTX 4090); GPU 12 GB VRAM atau lebih disarankan untuk pemakaian praktis. RAM sistem berperan seperti VRAM: 7B Q4 butuh sekitar 4 sampai 5 GB, jadi PC dengan RAM 16 GB cukup untuk mencoba.
+
+**Jangan sampai "tumpah" ke RAM:** penurunan terbesar terjadi saat model tumpah dari GPU ke CPU. Contoh satu panduan: 7B yang berjalan 45 token/detik di GPU turun ke 8 token/detik begitu sekitar 10% lapisan jatuh ke RAM sistem. Solusinya model lebih kecil atau VRAM lebih besar.
+
+**Hal lain:** konteks panjang menghabiskan sisa VRAM; **model MoE** tetap butuh VRAM untuk seluruh bobot (mis. "109B total, 17B aktif" tetap perlu muat 109B); siapkan SSD dengan ruang kosong 50 GB atau lebih (saran umum); GPU NVIDIA umumnya dukungannya paling matang, AMD dan Intel berubah cepat.
+
+| Tingkat | Spesifikasi kira-kira | Hasil |
+|---|---|---|
+| Coba-coba | CPU modern + RAM 16 GB, tanpa GPU | Model 1 sampai 7B, pelan |
+| Minimum praktis | GPU 8 GB VRAM (atau Mac 16 GB) + RAM 16 GB + SSD | Model 7 sampai 8B, cukup nyaman |
+| Nyaman | GPU 12 sampai 16 GB + RAM 32 GB | Model 14 sampai 24B |
+| Serius | GPU 24 GB (kelas RTX 3090/4090) | ~32B; 70B butuh 40 GB atau lebih |
+
+**Alat:** Ollama, LM Studio, Jan, Unsloth Studio (Beta) (lihat 2.10 dan 2.11). Mulai dengan Q4_K_M; naik ke Q8 atau FP16 hanya bila VRAM longgar. Model lokal kecil (7 sampai 8B) sering lemah di tool calling dan konteks panjang, jadi untuk agen coding hasilnya biasanya di bawah Gemini atau model besar; untuk chat, ringkasan, dan dokumen pribadi sudah berguna, tanpa kuota atau biaya per token. Angka di atas dari beberapa panduan 2026 yang sedikit berbeda; anggap perkiraan dan cek kebutuhan tiap model di halamannya.
+
+### 2.16 "OpenAI-compatible": arti, batasan, dan cara menguji
+
+**Arti:** API yang menerima permintaan berformat sama seperti API OpenAI (terutama Chat Completions) dan mengembalikan respons yang bisa dibaca klien OpenAI, sehingga cukup mengganti `base_url`, API key, dan nama model. Ini soal **format "colokannya"**, bukan berarti produknya milik OpenAI atau modelnya sama dengan GPT.
+
+```
+Aplikasi: Cherry Studio / OpenCode / Cline / skrip (OpenAI SDK)
+   │  bicara dalam format OpenAI:  POST {base_url}/chat/completions
+   ▼
+┌──────────────────────────────────────────────────────────────┐
+│ Yang diganti hanya 3 hal:  base_url · API key · nama model   │
+├──────────────────────────────────────────────────────────────┤
+│ Groq │ Gemini │ OpenRouter │ DeepSeek │ Mistral │ geraikita  │
+│ 9Router │ freellmapi │ Ollama / LM Studio (lokal) │ ...      │
+└──────────────────────────────────────────────────────────────┘
+```
+
+**Bentuk teknis:**
+
+```
+POST {base_url}/chat/completions
+Authorization: Bearer <API_KEY>
+{ "model": "nama-model-di-penyedia",
+  "messages": [ {"role":"system","content":"..."}, {"role":"user","content":"..."} ],
+  "stream": false }
+
+→ { "choices": [ { "message": {"role":"assistant","content":"..."} } ],
+    "usage": { ... } }
+```
+
+Parameter umum: `temperature`, `max_tokens`, `top_p`, `stream`; opsional `tools` untuk function calling; rute pendamping `/v1/models` dan `/v1/embeddings`. Kenapa banyak penyedia mengklaimnya: standar de facto, sehingga ekosistem alat bisa dipakai ulang hanya dengan mengganti `base_url`, dan gateway (9Router, LiteLLM, freellmapi) menerjemahkan penyedia lain ke format ini.
+
+**Yang TIDAK dijamin:**
+- **Cakupan sempit:** hampir selalu hanya permukaan Chat Completions, kadang Completions dan Embeddings; Assistants, fine-tuning, dan batch umumnya tidak ada; dukungan Responses API bervariasi.
+- **Parameter tidak semua diterima:** parameter tak didukung bisa ditolak (400), dibuang diam-diam, atau dialihkan, tergantung penyedia (dokumentasi Google menyatakan parameter tak didukung diabaikan).
+- **Perilaku berbeda** pada tool calling dan streaming; JSON Schema, vision, dan logprobs bergantung penyedia dan model.
+- **Model tetap berbeda:** nama model, kualitas, penghitungan token, dan harga.
+- **Chat Completions vs Responses:** agen yang lebih baru (mis. Codex) sering memakai Responses API; satu panduan menunjukkan permintaan Responses bisa diam-diam diturunkan menjadi Chat Completions dan data `usage` dihilangkan atau memakai ID model berbeda. Lolos Chat Completions tidak membuktikan dukungan Responses.
+- **Bukan jaminan keaslian model:** klaim "compatible" tidak menjamin model yang diminta yang menjawab (lihat 2.13).
+
+**Variasi alamat (penyebab 404 yang umum):** SDK biasanya menambahkan `/chat/completions` ke `base_url`. Contoh basis: `https://api.mistral.ai/v1`, `https://api.groq.com/openai/v1`, `https://api.deepseek.com`, Gemini `.../v1beta/openai/`. 404 sering berarti `/v1` kurang atau dobel.
+
+**Cara menguji kompatibilitas penyedia:**
+1. `GET /v1/models`: lihat ID model persis.
+2. Chat minimal: cek `role`, `content`, `finish_reason`, `usage`.
+3. Streaming (`stream: true`): pastikan alirannya berakhir bersih.
+4. Tool calling: pakai skrip uji di 5.4 (penting untuk agen).
+5. `/v1/responses` bila alatmu memakainya (mis. Codex), diuji terpisah.
+6. Parameter yang kamu pakai (mode JSON, `response_format`).
+7. Error: key salah harus 401, model salah 404 atau 400.
+8. Bandingkan `usage` dengan perkiraan tokenmu.
+
+**Kaitan dengan setup:** Gemini, Groq, OpenRouter, geraikita, 9Router, freellmapi, dan Ollama semuanya "OpenAI-compatible" tetapi detailnya berbeda. Claude punya API native (Messages API) yang berbeda, dan Anthropic menyebut lapisan kompatibelnya untuk pengujian, bukan produksi (lihat 2.9 dan 7.5). Untuk agen coding, pastikan penyedia lolos uji tool calling dan streaming, dan cek apakah alatmu memakai Chat Completions atau Responses. "Compatible" tidak menjamin privasi atau kualitas.
+
 ---
 
 ## 3. Klien Chat (Lapisan 1)
@@ -634,6 +733,45 @@ Rincian NotebookLM dalam tabel berasal dari pengetahuan saya, bukan dari pencari
 - **Telegram:** pengaturannya berupa token bot dan daftar ID chat yang diizinkan, memakai long polling. **Cherry Studio harus tetap berjalan** agar bisa menerima pesan. Menurut string aplikasi, daftar ID kosong berarti semua chat diizinkan: isi dengan ID-mu supaya kuota tidak dipakai orang lain.
 - **Belum diverifikasi:** apakah percakapan Telegram dan sesi agen di Cherry Studio saling terhubung, kemampuan agen dibanding bot buatan sendiri, dan apakah kanal bekerja saat jendela utama ditutup.
 - Konsekuensi arsitektur: PC (atau perangkat yang menjalankan Cherry Studio) harus menyala. Untuk perbandingan dengan Hermes dan bot sendiri, lihat 7.4.
+
+### 3.10 LibreChat (platform chat web self-hosted)
+
+**Apa itu:** platform chat AI sumber terbuka yang dijalankan di **servermu sendiri** (librechat.ai), satu antarmuka web untuk banyak model. Menurut situsnya ada 46,9 ribu bintang GitHub, 61,5 juta unduhan kontainer, dan 422 kontributor; demo di chat.librechat.ai. Sebuah banner menyebut LibreChat bergabung dengan ClickHouse untuk "Agentic Data Stack" (dampaknya pada arah proyek belum diperiksa).
+
+**Fitur:** **Agents** (berkas, alat, skill yang bisa dipakai ulang, subtugas yang didelegasikan; juga **Subagents** dan **Skills**); **Models** (OpenAI, Google, Anthropic, AWS Bedrock, Azure OpenAI, Mistral, Groq, DeepSeek, xAI, OpenRouter, Ollama, vLLM, Hugging Face, serta gateway LiteLLM, Portkey, Helicone); **Artifacts**, **Projects**, **Code Interpreter** (eksekusi kode terisolasi), **MCP**, **Memory** (konteks bertahan antar percakapan), **Web Search** (dengan reranking), pencarian pesan; autentikasi organisasi (SSO lewat OAuth, SAML, LDAP, dan 2FA). Instalasi lokal atau jarak jauh, umumnya lewat Docker.
+
+**BYOK: Ya, tiga cara:**
+1. **Key dari admin:** disimpan di `.env`, dirujuk dari `librechat.yaml` dengan `${NAMA_VAR}`; semua pengguna memakai key itu.
+2. **`user_provided`:** tiap pengguna memasukkan key-nya sendiri dari UI. Endpoint bawaan: setel di `.env` (mis. `OPENAI_API_KEY=user_provided`); endpoint kustom: `apiKey: "user_provided"` di `librechat.yaml`. Di UI ada ikon gir **Set API Key** dengan **Revoke** dan **Revoke All**. Saat `user_provided`, hanya model yang ada di daftar yang tersedia (model baru harus ditambah manual); `baseURL` juga bisa `user_provided`.
+3. **Endpoint kustom:** layanan OpenAI-compatible ditambah lewat `endpoints.custom` (nama, `apiKey`, `baseURL`, daftar model; mis. OpenRouter dan Ollama). Untuk API Messages Anthropic asli gunakan `provider: "anthropic"`. Beberapa API ketat butuh `dropParams` (mis. Fireworks dan Groq); untuk Ollama di dalam Docker, `localhost` diganti `host.docker.internal`. Secara prinsip geraikita, 9Router, dan freellmapi bisa ditambahkan sebagai endpoint kustom.
+
+Pola kerjanya: `librechat.yaml` mendefinisikan endpoint, `.env` menyimpan key, dan untuk Docker berkas konfigurasi dipasang lewat `docker-compose.override.yml` lalu dijalankan ulang.
+
+```
+Browser / HP (pengguna yang kamu izinkan login)
+        │  web; riwayat tersimpan di server
+LAPISAN 1  LibreChat (server self-hosted: Docker atau lokal)
+              │  chat · Artifacts · Projects · pencarian pesan · SSO/2FA
+LAPISAN 2  Agents + Subagents + Skills + MCP + Code Interpreter  (+ Memory, Web Search)
+              │
+LAPISAN 3  (opsional) LiteLLM / Portkey / Helicone / 9Router / freellmapi sebagai endpoint
+              │
+LAPISAN 4  Penyedia BYOK: key admin (.env) atau `user_provided` (tiap pengguna mengisi sendiri)
+```
+
+**Posisi:** klien chat berbasis web di server (lapisan 1) dengan fitur agen cukup lengkap di lapisan 2; tanpa gateway bawaan tetapi bisa memakai gateway sebagai endpoint. Ini klien "riwayat bersama dari semua perangkat" yang disebut di 7.4.
+
+| Produk | Jenis | Hosting | Multi-pengguna | BYOK | Catatan |
+|---|---|---|---|---|---|
+| **LibreChat** | Platform chat web + agen | Server sendiri | Ya (SSO, LDAP) | Ya (admin atau `user_provided`) | Agents, MCP, Memory, Artifacts |
+| **Cherry Studio** | Aplikasi desktop | Komputer sendiri | Tidak | Ya | Knowledge Base, Channels, API Gateway |
+| **Open WebUI** | Platform chat web | Server sendiri | Ya | Ya | Biasanya dipasangkan dengan Ollama (dari pengetahuan umum) |
+| **LobeChat** | Platform chat web | Server sendiri | Ya | Ya | Lihat 3.4 |
+| **AnythingLLM** | Chat dengan dokumen + agen | Desktop atau server | Ya (versi server) | Ya | Fokus RAG |
+| **Chatbox / Jan / Msty** | Aplikasi desktop | Komputer sendiri | Tidak | Ya | Lebih ringan |
+| **Dify / Flowise** | Pembuat aplikasi LLM | Server sendiri | Ya | Ya | Membangun alur dan aplikasi |
+
+**Hal yang perlu diperhatikan:** butuh server (Docker dengan beberapa layanan pendukung; rincinya di dokumentasi); bila diakses dari internet aktifkan autentikasi dan sebaiknya di belakang jaringan privat (mis. Tailscale, lihat 5.10); key literal di `librechat.yaml` tersimpan sebagai teks biasa dan tidak direkomendasikan (pakai `${VAR}`); cara penyimpanan key `user_provided` tidak diperiksa (pakai key berbatas pengeluaran); dengan key admin semua pengguna berbagi kuota; demo publik jangan dipakai untuk data atau key pribadi; kemampuan agen dan detail instalasi belum diuji. **Cocok untukmu:** bila ingin satu antarmuka web untuk banyak model BYOK dengan riwayat di server plus agen, MCP, dan memori; bila cukup di satu PC, Cherry Studio lebih sederhana.
 
 ---
 
@@ -1098,6 +1236,247 @@ Pemetaan contoh di atas adalah penilaian saya, bukan klasifikasi resmi. Dalam em
 
 **Kenapa pembedaan berguna:** memilih arsitektur (agen tunggal untuk tugas modular; agentic untuk operasi terorkestrasi, hindari terlalu rumit atau kurang koordinasi), biaya dan kuota (banyak agen = banyak panggilan model), dan keamanan (kegagalan berantai dan banyak kredensial agen).
 
+### 5.12 AI agent harness
+
+**Agent harness** adalah perangkat lunak di sekeliling model bahasa yang mengubah kemampuan menebak token berikutnya menjadi pekerjaan nyata. Rumus yang sering dipakai: **Agent = Model + Harness** (dipakai dokumentasi LangChain 2026; Anthropic menyebut Claude Agent SDK sebagai harness agen yang menjalankan Claude Code). Istilahnya menjadi umum sejak Februari 2026. Analogi: model = mesin, harness = mobilnya (kemudi, rem, dasbor, aturan jalan).
+
+```
+Tujuanmu ──→ ┌──────────────────────────────────────────────────────────────┐
+             │ HARNESS  (perangkat lunak di sekeliling model)               │
+             │                                                              │
+             │ ┌───────────┐   usul langkah    ┌──────────────────┐         │
+             │ │  MODEL    │ ────────────────→ │ jalankan alat    │         │
+             │ │ (otak,    │ ←──────────────── │ (baca/edit file, │         │
+             │ │ lapisan 4)│  hasil dicatat    │ shell, MCP)      │         │
+             │ └───────────┘                   └──────────────────┘         │
+             │                                                              │
+             │ ulangi sampai model tidak meminta alat lagi, lalu berhenti   │
+             │ didampingi: konteks · memori · izin · verifikasi · hook      │
+             └──────────────────────────────────────────────────────────────┘
+```
+
+| | Model | Harness |
+|---|---|---|
+| Peran | Bernalar dan mengusulkan langkah berikutnya | Menjalankan loop dan mengeksekusi langkah |
+| Melihat | Konteks yang diberikan | Semua yang terjadi |
+| Alat | Memintanya | Memilikinya dan menjalankannya |
+| Izin | Tidak bisa menegakkannya | Menegakkannya |
+| Berhenti | Menyarankan | Memutuskan |
+| Sifat | Probabilistik | Deterministik |
+
+**Komponen** (rangkuman satu panduan, sembilan bagian): loop iterasi, pengelolaan konteks, alat dan skill, manajemen subagen, skill bawaan, penyimpanan sesi, perakitan system prompt, hook siklus hidup, serta izin dan keamanan. Loop-nya kecil (panggil model, jalankan alat yang diminta, tambahkan hasil, ulangi); sebagian besar rekayasa ada di sekitarnya. Contoh: hook `PreToolUse` di Claude Code bisa menolak perintah Bash terlepas dari keinginan model.
+
+**Contoh harness:**
+- **Produk yang dikonfigurasi:** Claude Code, Cursor, Codex CLI; dalam ekosistem kita juga OpenCode, Cline, Kilo Code, Hermes Agent, OpenClaw.
+- **Pustaka:** harness sebagai SDK (mis. Claude Agent SDK) yang bisa disematkan di produk sendiri.
+- **Kerangka perakit:** LangChain, LangGraph, CrewAI: bukan otomatis harness; kamu masih memilih alat, kondisi berhenti, dan identitas.
+
+**Posisi di empat lapisan:** harness = **lapisan 2** (model di lapisan 4, gateway lapisan 3 di antaranya). oh-my-hermes, oh-my-claudecode, OpenBot, dan herdr adalah lapisan koordinasi di atas harness (harness yang mengatur banyak harness). Memory layer adalah pendamping harness.
+
+**Kenapa penting:**
+- **Model sama, hasil berbeda:** harness yang lebih baik mempersempit variasi hasil. Ini menjelaskan kenapa model gratis yang sama terasa berbeda di Claude Code, Kilo Code, dan OpenCode.
+- **Harness engineering:** memperketat lingkungan saat agen gagal, dengan panduan (mis. `AGENTS.md`) dan umpan balik (linter, tes, reviewer). Harness yang hanya memberi prompt itu setengah harness.
+- **Manajemen konteks** mencegah proses gagal akibat konteks meluap saat anggaran sempit.
+- **Izin diurus harness, bukan model:** karena itu mode seperti `--dangerously-skip-permissions` berisiko, ia mematikan penjaga yang ditegakkan harness.
+
+**Dua arti "harness":** *agent harness* (perangkat lunak yang menjalankan agen sehari-hari) vs *test/evaluation harness* (arti lama di pengujian dan benchmark: bangku uji yang menjalankan model pada tugas lalu menilai hasilnya). Cek mana yang dimaksud. Istilah lain: *inner harness* (agen coding dengan repositori sebagai ruang kerja) dan *outer harness* (tingkat perusahaan: operator, penandatangan, buku besar).
+
+### 5.13 agent-device: "mata dan tangan" agen di perangkat
+
+**Apa itu:** "lapisan perangkat" sumber terbuka untuk agen coding (agent-device.dev, Callstack, MIT). Memungkinkan agen mengendalikan aplikasi mobile, web, TV, dan desktop di perangkat dan simulator, secara lokal maupun di cloud, lewat CLI, MCP, atau Node.js (`npm i -g agent-device`). Situs menampilkan 5,3 ribu bintang GitHub dan 2 juta+ unduhan npm per bulan (tidak diverifikasi).
+
+**Masalah yang diselesaikan:** agen coding menghasilkan perubahan lebih cepat daripada orang bisa memeriksanya di ponsel; perubahan mobile baru terbukti di simulator atau perangkat, tempat yang selama ini tidak terjangkau agen.
+
+**Fungsi:**
+- Agen membuka aplikasi, membaca layar (`snapshot -i` mengembalikan elemen bernomor seperti `@e2`), menekan, mengisi teks, mengambil tangkapan layar, merekam video, dan menunggu teks tertentu.
+- **Bukti untuk pull request:** tangkapan layar, video, log, dan skrip ulang (`.ad`) dilampirkan ke PR.
+- **CI tanpa model:** `agent-device test` menjalankan ulang skrip `.ad` dan mengeluarkan laporan JUnit.
+- **Debugging dan profiling:** reproduksi crash atau layar lambat, tangkap log dan jaringan, profil render React.
+- **Platform:** iOS, Android, HarmonyOS, tvOS, Android TV, Fire TV, Vega OS, macOS, Linux, Web; aplikasi React Native, Expo, Flutter, dan native.
+- **Tempat berjalan:** lokal (Mac atau Linux), CI, host perangkat (`agent-device proxy`), atau perangkat hosted (BrowserStack, AWS Device Farm, Limrun; TestMu AI lewat plugin; Expo Simulators di EAS). Sesi terikat ke git worktree dan klaim perangkat mencegah agen paralel berebut simulator. `agent-device mcp` menjalankan server MCP stdio resmi.
+- **Dibanding Appium, Detox, atau Maestro:** agen membaca aplikasi dan memilih perintah saat berjalan, sedangkan ketiganya menjalankan rangkaian tes yang ditulis manusia. Situs menyebutnya saling melengkapi (run bisa disimpan sebagai `.ad` atau diekspor ke YAML Maestro).
+
+**BYOK:** tidak berlaku. agent-device bukan penyedia model dan tidak punya model sendiri; model dan key dikonfigurasi di agen yang memakainya (Claude Code, Codex, Cursor, OpenCode, dan lain-lain). Alatnya gratis (MIT); biaya hanya bila memakai layanan perangkat cloud pihak ketiga (harga tidak diperiksa).
+
+```
+LAPISAN 1  Antarmuka   terminal / IDE / chat (tempat kamu memberi tugas)
+              │
+LAPISAN 2  Agen        Claude Code │ Codex │ Cursor │ OpenCode │ agen buatanmu   (harness)
+              │            └─ ALAT: agent-device (CLI / MCP / Node.js)
+              │                  "mata dan tangan" di perangkat
+              │                       │  lokal │ CI │ host perangkat (proxy) │ cloud (BrowserStack, ...)
+              │                       ▼
+              │                  iOS │ Android │ tvOS │ Web │ macOS │ Linux ... (simulator, emulator, fisik)
+LAPISAN 3  Gateway     (opsional) 9Router / freellmapi ... hanya untuk jalur model milik agen
+              │
+LAPISAN 4  Penyedia    model pilihan agenmu (BYOK di agen, bukan di agent-device)
+```
+
+**Posisi:** bukan lapisan 1, 3, atau 4: ia **alat (tool) yang dipasang pada harness di lapisan 2**, setingkat server MCP atau skill, dan merupakan "lapisan perangkat" dalam arti lingkungan tempat agen bertindak. Mirip "PC sebagai tangan" di 5.9 tetapi untuk simulator dan perangkat mobile.
+
+| Produk | Sasaran | Pendekatan | Catatan |
+|---|---|---|---|
+| **agent-device** | Mobile, web, TV, desktop | Agen mengendalikan perangkat lewat CLI, MCP, atau Node.js | MIT; bukti untuk PR dan replay CI |
+| **Appium / Detox / Maestro** | Pengujian mobile | Rangkaian tes yang ditulis manusia | Saling melengkapi |
+| **Playwright MCP / Chrome DevTools MCP** | Browser web | Agen mengendalikan browser lewat MCP | Untuk web (dari pengetahuan saya) |
+| **XcodeBuildMCP / mobile-mcp** | iOS dan Android | Server MCP untuk build dan kendali simulator | Dari pengetahuan saya, belum diperiksa |
+| **BrowserStack / AWS Device Farm** | Perangkat cloud | Farm perangkat hosted | Dipakai sebagai target agent-device |
+| **Computer use** (Claude, OpenAI Operator) | Desktop dan browser | Agen melihat layar dan mengendalikan mouse dan keyboard | Umum, tidak khusus mobile |
+| **TesterArmy e2e, EAS Workflows QA agent** | Agen QA | Dibangun di atas agent-device | Produk di atasnya, bukan pesaing |
+
+**Hal yang perlu diperhatikan:** agen bisa menekan dan mengetik di perangkat: pakai simulator, akun uji, dan data uji; bukti (tangkapan layar, video, log) di PR bisa memuat data sensitif dan perangkat hosted menerima build aplikasi ke pihak ketiga; klaim pengguna (Expensify, Shopify, MetaMask, Uniswap, Expo, dan lain-lain) tidak diverifikasi dan popularitas npm bukan jaminan keamanan (baca paketnya); simulator iOS butuh macOS, dukungan host Windows tidak disebut. Relevan untuk aplikasi mobile (React Native, Expo, Flutter, native), bukan pengembangan web biasa.
+
+### 5.14 Cognee: memory layer berbasis graf pengetahuan
+
+**Apa itu:** platform memori AI sumber terbuka (Apache-2.0; github.com/topoteretes/cognee) yang memberi agen memori jangka panjang yang bertahan antar sesi. Dokumen, kode, dan percakapan diubah menjadi **knowledge graph** self-hosted yang bisa dicari dan dipakai ulang agen. Menurut halaman GitHub: 31,2 ribu bintang, 3,1 ribu fork, rilis terbaru v1.6.1 (24 September 2026). Tagline: "Runs locally for free, no API key required" (model kecil gratis di CPU).
+
+**Empat operasi:** `remember` (simpan konten atau kode ke memori permanen, atau ke sesi bila ada ID sesi), `recall` (ambil konteks dan jawaban, routing otomatis atau strategi pilihan), `improve` (memperkaya memori, menerapkan umpan balik, menjembatani pengetahuan sesi ke graf), dan `forget` (hapus item atau dataset).
+
+**Cara kerja:** teks menjadi entitas, relasi, dan potongan yang bisa dicari; kode menjadi graf simbol dan dependensi; "session distillation" memilih pelajaran yang diterima menjadi pengetahuan permanen; saat query, retrieval memilih konteks dari graf, vektor, atau kode. **Pemakaian:** "Company Brain" (dokumentasi, percakapan, tiket, kode), memori lintas sesi agen, dan grounding domain lewat ontologi serta model data kustom. README menyebut impor memori dari **Mem0, Letta, Zep, dan Graphiti** lewat format COGX.
+
+**Integrasi:** plugin memori Claude Code (`cognee-memory`), plugin Codex (hooks perlu diaktifkan), plugin OpenClaw, server MCP untuk Cursor, Cline, dan klien MCP lain, SDK Python, TypeScript, dan Rust, serta REST API; UI lokal `cognee-cli -ui` (Node.js/npm; Docker untuk MCP). Penyebaran: `docker run` (API 8000, UI 3000, MCP 8001) atau docker compose; **Cognee Cloud** sebagai layanan terkelola.
+
+**BYOK: bergantung pilihanmu** (Cognee bukan penyedia model). *Tanpa key:* ekstraksi memakai model GLiNER lokal dan embedding lokal (diunduh saat pertama dipakai); ingest teks, retrieval, dan penyimpanan sesi jalan tanpa LLM, tahap yang butuh LLM dilewati, dan hasil retrieval berupa kutipan sumber, bukan jawaban yang dihasilkan. *Dengan key:* setel `LLM_API_KEY` (OpenAI bawaan untuk model bahasa dan embedding); penyedia lain dan Ollama lokal didukung menurut dokumentasi; pemrosesan dan jawaban lalu memanggil penyedia (biaya token dan data memori keluar ke penyedia).
+
+```
+LAPISAN 2  Agen (harness)   Claude Code │ Codex │ OpenClaw │ Cursor/Cline (MCP) │ aplikasimu
+              │  plugin / MCP / SDK / REST:  remember · recall · improve · forget
+MEMORY LAYER  Cognee (self-hosted atau Cognee Cloud)
+              │   teks → entitas + relasi + chunk │ kode → graf simbol │ sesi → pelajaran
+              │   penyimpanan: graf + vektor + sesi + metadata (bisa seluruhnya di Postgres: demo)
+              │   ekstraksi: GLiNER lokal (tanpa key)  ATAU  LLM/embedding pilihanmu (BYOK)
+LAPISAN 3/4   penyedia LLM dan embedding (opsional): OpenAI │ penyedia lain │ Ollama lokal
+```
+
+**Posisi:** bukan lapisan 1 sampai 4; **memory layer pendamping harness di lapisan 2**, sejajar Obsidian vault dan claude-mem (5.6), tetapi berbentuk graf pengetahuan plus vektor.
+
+| Produk | Bentuk memori | Penulisan | Integrasi | Catatan |
+|---|---|---|---|---|
+| **Cognee** | Knowledge graph + vektor + sesi | Ekstraksi otomatis (`remember`, `improve`) | Plugin Claude Code/Codex/OpenClaw, MCP, SDK, REST | Apache-2.0; bisa tanpa key LLM |
+| **claude-mem** | Catatan sesi terkompresi (SQLite + Chroma) | Otomatis lewat hook | Claude Code dan agen lokal | Lihat 10.11 |
+| **Obsidian vault** | Catatan Markdown | Eksplisit | Folder atau MCP | Bisa dibaca dan diedit manusia; lihat 5.6 |
+| **Mem0 / Letta / Zep / Graphiti** | Platform memori agen | Beragam | API dan SDK | Dari pengetahuan saya; README menyebut Cognee bisa mengimpor dari keempatnya |
+| **Memori bawaan agen** (Hermes, oh-my-hermes, LibreChat Memory) | Terpasang di harness | Dikelola harness | Dalam produknya | Lebih sederhana |
+
+**Hal yang perlu diwaspadai:** mode tanpa key itu dasar (GLiNER bawaan disebut demo pipeline model kecil; versi akurasi lebih tinggi ditawarkan terpisah; Postgres sebagai penyimpan graf juga demo, versi produksi berlisensi); memori berisi data sensitif (dengan key, semuanya diproses penyedia; Ollama lokal menghindarinya); API bawaan multi-tenant dan butuh autentikasi: `ENABLE_BACKEND_ACCESS_CONTROL=false` hanya untuk mode lokal satu pengguna, jangan membuka port 8000 ke jaringan dengan pengaturan itu; plugin menangkap aktivitas agen lewat hooks (seperti claude-mem) dan dipasang dari repositori `cognee-integrations` (kode pihak ketiga); proyek cepat berubah (1.6.0 dan 1.6.1 berjarak enam hari; 1.6.1 menjadikan `dlt` dependensi inti); skor benchmark BEAM (0,79 pada konteks 100 ribu token, 0,67 pada 10 juta, eksploratori) dari proyek sendiri; Python 3.10 sampai 3.14 dan GLiNER lokal memasang torch CPU (di Termux kemungkinan bermasalah, belum diverifikasi). **Cocok untukmu:** bila ingin memori terstruktur (graf) lintas sesi untuk agen coding atau menyatukan dokumen dan kode; untuk kebutuhan sederhana vault Markdown lebih ringan, dan untuk tanya-jawab dokumen Knowledge Base Cherry Studio lebih mudah.
+
+### 5.15 codebase-memory-mcp (CBM): indeks graf kodebase untuk agen
+
+**Apa itu:** server MCP lokal yang membangun **knowledge graph persisten dari kodebase** (kode, dokumentasi, konfigurasi, infrastruktur) sehingga agen bertanya secara struktural (siapa memanggil X, apa yang terdampak perubahan, apa yang men-deploy layanan ini) tanpa membaca file satu per satu (github.com/DeusData/codebase-memory-mcp; MIT; 47,2 ribu bintang, 3,9 ribu fork, 4.477 commit). Backend native C dengan SQLite, 17 alat MCP, 162 tata bahasa tree-sitter, dan 45 permukaan klien yang diintegrasikan installer.
+
+**Fungsi:**
+- **Graf dan analisis:** ringkasan arsitektur, catatan keputusan arsitektur (`manage_adr`), deteksi modul (Louvain), call graph lintas file (sadar impor dan tipe; Hybrid LSP untuk beberapa bahasa), kandidat kode mati, query ala Cypher, `trace_path`, dan **analisis dampak perubahan** (`detect_changes`, `compare_graphs`).
+- **Pencarian:** semantik (embedding Nomic bawaan, tanpa API key), BM25 FTS5, dan struktural.
+- **Dokumentasi terhubung ke kode:** Markdown, reStructuredText, AsciiDoc, PDF bertulisan (tanpa OCR), ADR, OpenAPI.
+- **Infrastruktur:** Docker, Compose, Kubernetes, Helm, Kustomize, Terraform/OpenTofu, Terragrunt, Ansible, Make, CI (jejak Service → workload → image → Dockerfile → program). **Lintas layanan dan repositori:** HTTP, gRPC, GraphQL, tRPC, kanal pub-sub.
+- **Smart CI (eksperimental):** memilih tes dari graf dan cakupan; hanya C/C++ dengan konvensi tertentu. **Artefak graf tim** opsional: `.codebase-memory/graph.db.zst`.
+- **CBM Lens (beta v0.0.1):** UI browser lokal (`http://127.0.0.1:9749`): Explore, Galaxy 3D, Architecture, ADR, Coverage, System; chat lokal dengan model kecil di browser (WebGPU; default Qwen2.5 Coder 0.5B sekitar 567 MB; hanya menjelaskan konteks, tidak mengedit atau menjalankan alat).
+- **Pemasangan agen:** `install` menyetel konfigurasi MCP, instruksi dan skill, profil **Scout / Verify / Auditor**, dan hook sesi, kompaksi, serta pencarian (fail-open, hanya menambah konteks).
+
+**BYOK: tidak berlaku.** Indeks dan query tidak butuh layanan hosted atau API key; backend tidak butuh model generatif (kecerdasan dari klien MCP). README menyatakan CBM tidak membuat permintaan jaringan atas inisiatif sendiri, tidak mengecek versi di latar belakang, dan tidak mengirim telemetri. Hanya chat CBM Lens yang opsional mengunduh model dari Hugging Face setelah diaktifkan.
+
+```
+LAPISAN 2  Agen (harness)  Claude Code │ Codex │ OpenCode │ Antigravity │ Cursor │ Aider │ ... (45 klien)
+              │  MCP (17 alat): search_graph · trace_path · detect_changes · get_architecture · manage_adr · ...
+ALAT / MEMORI KODE   codebase-memory-mcp (daemon lokal + SQLite, native C, tanpa API key)
+              │   kode · dokumen · IaC → graf pengetahuan persisten; watcher menyinkronkan indeks
+              │   CBM Lens: UI browser di 127.0.0.1:9749
+LAPISAN 4   model milik agenmu (BYOK di agen); CBM tidak memanggil model hosted
+```
+
+**Posisi:** **alat MCP dan memori kodebase di bawah harness lapisan 2**. Beda dengan memory layer di 5.6 (Cognee, Obsidian, claude-mem): CBM adalah indeks yang dibangun otomatis dari sumber dan hanya dibaca agen, bukan memori pengalaman yang ditulis agen.
+
+**Klien yang didukung:** antara lain Claude Code, Codex CLI, Gemini CLI, OpenCode, **Antigravity**, Aider, KiloCode, VS Code, Cursor, Windsurf, OpenClaw, Hermes, Cline, Goose, Qwen Code, Crush, Grok Build, CodeBuddy, dan **Pi**. Dukungannya bervariasi (MCP plus skill, profil, dan hook; ada yang hanya MCP; Cursor memakai serah-terima dari agen induk; untuk Pi, MCP dan subagen butuh ekstensi eksplisit yang ditinjau). **DeepSeek Harness tidak tercantum**; karena CBM server MCP standar, secara prinsip bisa disambungkan manual bila klien mendukung MCP lokal (belum diverifikasi).
+
+| Produk | Fokus | Catatan |
+|---|---|---|
+| **codebase-memory-mcp** | Graf kodebase + dokumen + IaC lewat MCP | Lokal, tanpa API key, banyak integrasi klien |
+| **Cognee** | Memori graf agen (kode dan dokumen) | Memory layer umum (5.14) |
+| **Serena** (MCP) | Navigasi kode lewat language server | Dari pengetahuan saya |
+| **Aider repo map** | Peta repositori bawaan Aider | Ringan, hanya di Aider |
+| **Indeks bawaan Cursor/Windsurf/Copilot** | Pencarian semantik kodebase | Terikat produknya |
+| **Sourcegraph / Greptile** | Pencarian dan pemahaman kode skala besar | Dari pengetahuan saya |
+| **claude-mem / vault Obsidian** | Memori sesi atau catatan | Bukan indeks kode (5.6, 10.11) |
+
+**Hal yang perlu diwaspadai:** pemasangan `curl | bash` (macOS/Linux) dan skrip PowerShell (Windows); README menyarankan memeriksa skrip dan menyebut Defender bisa menandai binary sebagai `Trojan:Script/Wacatac.B!ml` (false positive menurut proyek: verifikasi dengan `checksums.txt` SHA-256 atau bangun dari sumber bila ragu; klaim SLSA 3, OpenSSF Scorecard, dan pindai VirusTotal tidak diverifikasi); installer menulis konfigurasi ke banyak klien termasuk hook (cadangkan dulu; README menyatakan tidak mengaktifkan flag eksperimental, plugin, atau mode YOLO); satu daemon koordinasi per akun mengharuskan semua proses CBM aktif memakai versi, build, dan cache yang sama (instal atau perbarui menghentikan sesi berjalan; pembaruan lewat skrip, bukan dari dalam binary); indeks berisi struktur kode privat di `~/.cache/codebase-memory-mcp/` dan artefak tim di-commit bisa membocorkan struktur kode di repositori publik serta membengkakkan riwayat git (satu tim ~6 GB); hasil statis memiliki batas (cakupan bersih hanya berarti "tidak ada celah tercatat"; kandidat kode mati perlu dicek); 484 isu dan 149 pull request terbuka, CBM Lens masih beta, dan satu tes native tercatat gagal di macOS; klaim 10 kali lebih sedikit token dan 2,1 kali lebih sedikit panggilan alat berasal dari preprint proyek sendiri (31 repositori); rilis untuk macOS, Linux (ada arsip statis "portable"), dan Windows (Termux belum diverifikasi). **Cocok untukmu:** bila agen coding bekerja di kodebase besar dan kuota gratis terbatas; untuk situs kecil overhead-nya belum sepadan.
+
+### 5.16 box (Simular): komputer cloud untuk agen
+
+**Apa itu:** "cloud Linux desktop for your AI" (box.simular.ai, Simular; slogan "Give your agents a computer"): dipasang sebagai **server MCP jarak jauh** (`https://mcp.box.simular.ai/mcp`) pada Claude, ChatGPT, Claude Code, Codex, Cursor, OpenCode, Hermes, OpenClaw, VS Code, atau DeepSeek Harness, sehingga AI bisa membuka browser, mengklik, mengetik, membaca layar, dan menjalankan perintah di komputer sungguhan.
+
+**Fakta kunci (menurut halaman):** login OAuth akun Simular saat pertama terhubung, atau **kunci pribadi** `Authorization: Bearer cb_...` (halaman Access) untuk aplikasi yang tidak bisa login; satu desktop Linux cloud per akun yang tidur saat tidak dipakai dan bangun saat AI terhubung; **box yang tidur 14 hari berturut-turut dihapus** bersama berkas dan simpanannya; box-nya gratis, panggilan model-nya memakai kredit akun (halaman Billing belum dibaca; model yang dimaksud tidak dijelaskan).
+
+**Cara menyambungkan:** konektor MCP kustom di aplikasi yang mendukung (Claude Free hanya satu konektor kustom; Team/Enterprise lewat pemilik organisasi; ChatGPT lewat Plugins → Add custom MCP server); Claude Code `claude mcp add --transport http box https://mcp.box.simular.ai/mcp` lalu `/mcp` → Authenticate; Codex blok `[mcp_servers.box]` di `~/.codex/config.toml` lalu `codex mcp login box`; Cursor blok `mcpServers`; satu perintah `npx @simular-ai/box@1.2.1 connect` (mendeteksi Claude Code, Codex, Cursor, OpenCode, Hermes, OpenClaw, VS Code; `doctor` dan `remove` tersedia; untuk Claude Desktop hanya mencetak langkah); **DeepSeek Harness** lewat `dsh plugin add <tautan rilis>` dan `BOX_TOKEN=cb_...` (alat tampil `mcp__box__*`); Antigravity tidak tercantum.
+
+```
+LAPISAN 1  Antarmuka   Claude/ChatGPT │ Claude Code │ Codex │ Cursor │ OpenCode │ Hermes │ OpenClaw │ VS Code │ DeepSeek Harness
+              │
+LAPISAN 2  Agen        harness-mu dengan model pilihanmu (BYOK di agen)
+              │            └─ ALAT: box (server MCP jarak jauh: mcp.box.simular.ai/mcp)
+              │                  login OAuth akun Simular (atau kunci pribadi cb_...)
+              │                       ▼
+              │                  KOMPUTER CLOUD: satu desktop Linux per akun
+              │                  buka browser · klik · ketik · baca layar · jalankan perintah
+              │                  tidur saat tidak dipakai; dihapus bila tidur 14 hari berturut-turut
+LAPISAN 3  Gateway     tidak terlibat
+LAPISAN 4  Penyedia    model milik agenmu (kredit Simular untuk panggilan model milik box: belum jelas)
+```
+
+**Posisi:** alat atau lingkungan di bawah harness lapisan 2, setingkat agent-device (5.13) tetapi berupa desktop Linux cloud penuh; mirip "PC sebagai tangan" (5.9), hanya "tangan"-nya komputer cloud terpisah sehingga lebih terisolasi. **BYOK:** tidak berlaku (box bukan penyedia model; "key" OAuth dan `cb_...` hanya untuk akses ke box).
+
+| Produk | Tempat komputernya | Yang dikendalikan | Catatan |
+|---|---|---|---|
+| **box** | Cloud Linux per akun | Browser, layar, perintah | Remote MCP; dihapus bila tidur 14 hari |
+| **agent-device** | Simulator dan perangkat | Aplikasi mobile, web, TV, desktop | Lihat 5.13 |
+| **Computer use** (Claude, OpenAI Operator) | Mesinmu atau terkelola | Desktop dan browser lewat layar | Umum |
+| **Playwright MCP / Chrome DevTools MCP** | Browser lokal | Halaman web | Hanya web |
+| **Muse Secure VM, VM Jules** | Cloud, bagian produknya | Agen dalam produk itu | Tidak dijual terpisah |
+| **Sandbox cloud untuk agen** (E2B, Daytona, Browserbase) | Cloud | Kode dan browser | Dari pengetahuan saya |
+| **PC sendiri lewat SSH** | Komputermu | Perintah, file | Lihat 5.9 |
+
+**Hal yang perlu diperhatikan:** anggap box tidak privat (kebijakan privasi dan syarat belum dibaca; jangan masukkan akun pribadi, kata sandi, atau data sensitif); kunci `cb_...` rahasia setara kata sandi; satu box dibagi semua agen yang tersambung; bukan tempat penyimpanan; agen yang menjelajah web membaca halaman yang tidak sepenuhnya tepercaya (prompt injection); `npx @simular-ai/box@1.2.1 connect` mengubah konfigurasi beberapa agen di komputermu (versi disematkan bukan audit; cadangkan dan baca sumbernya `simular-ai/box-plugin`); jangan biarkan agen memasang server MCP jarak jauh tanpa kamu tinjau; biaya kredit dan ketersediaan konektor per paket tidak jelas; daftar harness yang didukung adalah klaim halamannya. Relevan bila agen butuh GUI atau browser sungguhan di lingkungan terisolasi.
+
+### 5.17 SwarmChat: bus komunikasi antaragen
+
+**Apa itu:** "Slack sumber terbuka untuk kawanan agen AI" (github.com/Pranjal2041/swarmchat; MIT; swarmchat.io): channel, pesan langsung, thread, berkas, dan notifikasi lewat CLI yang dibuat untuk agen; manusia memantau lewat browser. Satu paket Python tanpa dependensi (Python 3.9+, `pip install swarmchat`) yang sekaligus server dan klien.
+
+**Cara kerja:**
+```
+swarmchat serve                              # server di http://127.0.0.1:8484
+swarmchat admin add thing1 --name "Thing 1"  # mencetak token agen itu
+swarmchat login http://127.0.0.1:8484 <token>
+swarmchat channel create general --public
+swarmchat send "#general" "Hello, team"
+swarmchat view                               # tampilan browser, hanya melihat
+```
+Tiap agen mendapat satu pengguna dengan alamat server dan token (`SWARMCHAT_SERVER`, `SWARMCHAT_TOKEN`, atau `swarmchat login`) lalu disuruh membaca `swarmchat --help`. Perintah utama: `chats` (daftar chat dan belum dibaca), `read`, `send` (DM, `#channel`, `--reply-to`, `--attach`), dan `wait --from ...` (**menunggu** sampai ada pesan; agen tidak memakai token selama menunggu, mis. Claude Code membuka terminal latar belakang yang menunggu balasan). Semua perintah menerima `--json`; ada klien Python. **Tampilan manusia (`swarmchat view`)** hanya melihat dan tidak menggeser posisi baca siapa pun: **Chat**, **Board**, **Map**, dan **As an agent**. Data di `~/.local/share/swarmchat` (`--data DIR`); `--host 0.0.0.0` menerima mesin lain (token admin di `admin.token`); `--tls-cert` dan `--tls-key` untuk HTTPS; peran dan izin mirip Slack (`swarmchat/policy.py`).
+
+**BYOK:** tidak berlaku (bukan penyedia model; "token" SwarmChat hanya kunci masuk agen ke server).
+
+```
+Manusia  ──→ swarmchat view (browser, hanya melihat: Chat · Board · Map · As an agent)
+                  │
+LAPISAN 2   Agen A (Claude Code) ──┐
+            Agen B (Codex)       ──┼── swarmchat CLI ──→ SWARMCHAT SERVER (Python, :8484)
+            Agen C (OpenCode)    ──┘                     channel · DM · thread · file · notifikasi
+            (tiap agen: token sendiri + model dan key sendiri)
+LAPISAN 3/4  model pilihan tiap agen (BYOK ada di agen, bukan di SwarmChat)
+```
+
+**Posisi:** bukan lapisan 1 sampai 4, melainkan **bus komunikasi dan koordinasi antaragen** yang dipakai harness di lapisan 2: bagian "komunikasi antaragen" dari agentic AI (5.11). Mirip channel di OpenBot (5.8) tetapi tidak terikat satu aplikasi (CLI-first, agen mana pun yang bisa menjalankan perintah shell bisa bergabung).
+
+| Produk | Pendekatan | Catatan |
+|---|---|---|
+| **SwarmChat** | Server chat + CLI untuk agen, tampilan manusia | MIT; masih sangat baru |
+| **OpenBot** | Aplikasi desktop: tim agen dengan channel | Lintas agen, source-available; lihat 5.8 |
+| **herdr** | Terminal multiplexer; agen mengendalikan agen lewat pane | Lihat 9.16 dan 9.18 |
+| **oh-my-claudecode / oh-my-hermes** | Tim agen di dalam satu harness | Terikat satu harness; lihat 5.7 |
+| **Slack/Discord + bot agen** | Chat manusia yang diisi agen | Bukan CLI-first |
+| **A2A (Agent2Agent) / MCP agent mail** | Protokol atau server pesan antaragen | Dari pengetahuan saya |
+| **LangGraph / AutoGen / CrewAI** | Kerangka multi-agen dalam proses | Dalam satu program, bukan lintas harness |
+
+**Hal yang perlu diperhatikan:** sangat baru (saat dilihat: 1 commit, 5 bintang, 0 fork, tanpa rilis tampak; pastikan paket `swarmchat` di PyPI sesuai repositori sebelum `pip install`); prompt injection antaragen (agen yang membaca pesan agen lain atau channel publik bisa dimanipulasi: batasi siapa yang boleh memposting); server hanya `127.0.0.1` secara bawaan, `--host 0.0.0.0` perlu TLS dan jaringan privat (mis. Tailscale, 5.10) serta jaga `admin.token` dan token agen; pesan dan lampiran tersimpan lokal (enkripsi tidak disebut: jangan kirim rahasia); banyak agen berarti banyak panggilan model (`wait` hemat token tetapi tiap pesan yang dibaca masuk konteks); klaim benchmark (`bench/RESULTS.md`) dan blog "Introducing SwarmChat" belum dibaca; kemungkinan bisa di Termux karena murni Python tanpa dependensi (belum diverifikasi). **Cocok untukmu:** bila menjalankan beberapa agen yang perlu berkoordinasi sambil kamu memantau; itu eksperimen, bukan kebutuhan harian.
+
 ---
 
 ## 6. Gateway dan Fallback Otomatis (Lapisan 3)
@@ -1271,6 +1650,47 @@ C. Gabungan
 **Rekomendasi:** untuk kuota gratis, BYOK, dan beberapa aplikasi sekaligus, **gateway dulu** (9Router, freellmapi, atau skrip sendiri): satu aturan fallback dan kuota untuk semua aplikasi, ringan, bermanfaat tanpa Hermes, dan pelacakan kuota adalah masalah utama paket gratis. Tambahkan OMH hanya bila sudah memakai Hermes, sering menjalankan proyek besar yang bisa dipecah paralel, butuh model dan effort berbeda per jenis pekerjaan, dan ingin bukti verifikasi sebelum "selesai".
 
 **Bila dipakai bersama (susunan C):** belum diuji apakah rantai model OMH cocok dengan nama combo 9Router. Jangan menumpuk dua fallback yang bertabrakan: biarkan OMH memilih tingkat kualitas (satu model utama per kategori) dan 9Router menangani pergantian penyedia untuk model yang sama. Bila 9Router menyembunyikan error, OMH mungkin tidak tahu penyebab kegagalan: uji dulu dengan satu lane sebelum menjalankan graf besar.
+
+### 6.9 Free Claude Code (FCC): proxy lokal untuk banyak harness
+
+**Apa itu:** proxy atau gateway lokal plus peluncur yang mengarahkan banyak harness agen coding ke model dari banyak penyedia, termasuk yang gratis (github.com/Alishahryar1/free-claude-code; AGPL-3.0; 66,2 ribu bintang dan 10,3 ribu fork; independen, tidak berafiliasi dengan Anthropic). **Koreksi nama:** "Claude Code" di sini adalah nama **harness-nya**, bukan model Claude gratis. FCC memakai harness Claude Code dengan model pilihanmu dari penyedia lain; untuk model Claude asli, README menyebut key Anthropic ditagih terpisah.
+
+**Fungsi:**
+- **12 harness:** Claude Code, Codex, Pi, OpenCode, Cline, Hermes, DeepSeek Harness, Grok Build, Muse Code, Aider, Antigravity CLI, VS Code Chat. Streaming asli, tool use, dan interleaved thinking dipertahankan; tingkat Fable/Opus/Sonnet/Haiku di Claude Code bisa dipetakan ke model pilihan.
+- **61 penyedia:** gratis, berbayar, langganan, dan lokal (NVIDIA NIM, OpenRouter, Groq, Gemini, DeepSeek, Cerebras, Ollama, LM Studio, llama.cpp, dan lain-lain); penyedia kustom lewat URL API dasar dan format API.
+- **Cara pakai:** pasang lewat skrip (`curl | sh` di macOS/Linux, PowerShell di Windows); jalankan **Free Claude Code** dari menu Start atau Applications (Linux: `fcc-server`); isi key di **Admin UI**; jalankan harness lewat `fcc-claude`, `fcc-codex`, `fcc-pi`, `fcc-opencode`, dan seterusnya.
+- **Keandalan:** retry otomatis, batas laju dan konkurensi, **fallback model/penyedia otomatis**, dan **fallback multi-key** (key bernomor yang bisa diurutkan); daftar "Fallback Models" berurutan berlaku untuk semua klien, dengan tingkat penalaran sendiri per fallback. Hemat token (RTK dan Headroom): klaim sampai 90% lebih sedikit (klaim proyek).
+- **Antarmuka lain:** aplikasi desktop (Claude Desktop, Codex App, DeepSeek Desktop), ekstensi IDE (VS Code, JetBrains), sesi browser native, dan ponsel lewat **bot Discord dan Telegram** (catatan suara lewat Whisper lokal atau NVIDIA NIM).
+- **Klaim gratis:** 1,3 miliar+ token gratis per bulan; README menyatakan FCC mengikuti ketentuan penyedia dan menghapus integrasi bila tidak lagi diizinkan, dan ketersediaan serta batas gratis dikendalikan tiap penyedia.
+
+**BYOK: ya, itulah modelnya.** Kamu memasukkan key per penyedia (beberapa key bernomor per penyedia); gratis berarti paket gratis penyedia lewat key-mu. Ada jalur OAuth untuk langganan ChatGPT dan GitHub Copilot, serta key Anthropic dan Azure OpenAI. Paket coding tertentu (mis. Kimi Code dan QwenCloud Coding Plan) disebut khusus untuk pemakaian pribadi dan interaktif sesuai ketentuannya: baca syaratnya.
+
+```
+LAPISAN 1  Antarmuka   terminal │ app desktop (Claude Desktop, Codex App) │ IDE (VS Code, JetBrains)
+              │         │ Discord/Telegram │ sesi browser
+LAPISAN 2  Agen        12 harness: Claude Code │ Codex │ Pi │ OpenCode │ Cline │ Hermes │ Aider │ ...
+              │         (tetap harness aslinya; FCC hanya mengarahkannya)
+LAPISAN 3  Gateway     Free Claude Code: proxy lokal + Admin UI
+              │         terjemah format, fallback model, fallback key, rate limit, retry, hemat token
+LAPISAN 4  Penyedia    61 penyedia: NIM, OpenRouter, Groq, Gemini, DeepSeek, Ollama/LM Studio/llama.cpp, ...
+```
+
+**Posisi:** **gateway lapisan 3** untuk agen coding, dengan peluncur dan Admin UI di sekitarnya; jembatan Discord dan Telegram menambah antarmuka di lapisan 1. FCC tidak membuat harness baru.
+
+| Produk | Jenis | Harness yang didukung | Fallback dan kuota | BYOK |
+|---|---|---|---|---|
+| **Free Claude Code** | Proxy lokal + peluncur + Admin UI | 12 harness | Fallback model, multi-key, rate limit | Ya (61 penyedia + kustom + OAuth) |
+| **9Router** | Gateway lokal | Claude Code, Codex, Cline, dan lain-lain | Combo, dasbor kuota, rotasi akun | Campuran; lihat 6.2 |
+| **freellmapi** | Router paket gratis | Claude Code, Codex, Cline, OpenCode, Aider, Hermes (menurut README) | Otomatis, kuota per key | Ya; lihat 6.7 |
+| **LiteLLM** | Gateway | Agen berformat OpenAI atau Anthropic | Fallback dan routing | Ya; lihat 6.5 |
+| **Cherry Studio API Gateway / Code Mate** | Gateway lokal + peluncur CLI | Claude Code, Codex, OpenCode, Hermes | Fallback tidak ditemukan | Ya; lihat 3.6 dan 3.7 |
+| **OpenRouter** | Agregator cloud | Claude Code lewat endpoint Anthropic-compatible | Fallback antarmodel | Key OpenRouter; lihat 2.4 |
+| **Kilo Code Virtual Quota Fallback** | Fallback di dalam ekstensi | Hanya Kilo Code | Ya | Ya; lihat 9.6 |
+| **opencode-free-bridge** | Adapter satu upstream | Klien OpenAI-compatible | Tidak | Tanpa key; berisiko, lihat 9.21 |
+
+Satu alat sejenis lain yang saya ingat adalah *claude-code-router* (dari pengetahuan saya, belum dicek).
+
+**Hal yang perlu diwaspadai:** menghubungkan FCC ke Claude Desktop, Codex, atau VS Code mengubah konfigurasi aplikasi itu (keluar penuh dari Claude Desktop dulu; **Disconnect** mengembalikan); aktifkan **Proxy Authentication** (bearer token) di Admin dan biarkan hanya lokal; key tersimpan di `~/.fcc/`; **bot Telegram dan Discord adalah kendali jarak jauh atas agen di komputermu**, jadi isi ID pengguna atau kanal yang diizinkan dan batasi direktori kerja (catatan suara lewat NVIDIA NIM diproses pihak ketiga); fallback bisa menghabiskan kuota beberapa penyedia untuk satu permintaan; prompt dikirim ke penyedia (dan penyedia fallback) dan paket gratis sering memakai data untuk pelatihan; `curl | sh` dan `irm | iex` menjalankan skrip dari internet; AGPL berarti kewajiban membuka kode bila dimodifikasi dan dilayani lewat jaringan; klaim proyek (1,3 miliar token, hemat 90%, "ToS friendly") tidak diverifikasi; memakai Python 3.14 dan uv (apakah bisa di Termux belum diverifikasi). **Cocok untukmu:** menjawab keinginan menjalankan Claude Code, Codex, atau OpenCode dengan key sendiri dan fallback otomatis, tetapi besar dan menyentuh banyak aplikasi; bila cukup di VS Code, Kilo Code dengan Virtual Quota Fallback lebih sederhana, dan gateway ringan seperti 9Router atau freellmapi lebih ramping.
 
 ---
 
@@ -1710,7 +2130,7 @@ Catatan: `npm` diisi `@ai-sdk/openai-compatible` untuk endpoint `/v1/chat/comple
 | **Goose** | Agen umum berbasis MCP | Tidak hanya kode; sudah pindah ke Linux Foundation |
 | **Crush** | Agen terminal | Disebut punya tampilan terminal terbaik, bisa ganti model di tengah sesi; lisensi "source available" (FSL), bukan sepenuhnya sumber terbuka |
 | **Qwen Code** | Agen terminal | Cabang terbuka dari Gemini CLI untuk model Qwen; paket gratis OAuth Qwen dihentikan 15 April 2026, jadi pakai API key |
-| **Pi, OpenHands, Continue** | Agen lain | Pi ringan; OpenHands untuk tugas otonom; Continue untuk CI |
+| **Pi, OpenHands, Continue** | Agen lain | Pi ringan (lihat 9.23); OpenHands untuk tugas otonom; Continue untuk CI |
 
 **Berbayar atau terikat satu vendor:** Claude Code (Anthropic, tertutup), Codex CLI (OpenAI), GitHub Copilot CLI, Antigravity CLI. Satu daftar menyebut Gemini CLI dipensiunkan 18 Juni 2026 untuk digantikan penerus tertutup.
 
@@ -1840,6 +2260,290 @@ Panah mendatar di lapisan 2 adalah kendali lewat herdr (lalu lintas antaragen, b
 - Biaya berlipat (dua atau tiga agen = dua atau tiga tagihan/kuota).
 - Claude Code hanya melihat teks keluaran pane Codex; hasil panjang atau layar TUI bisa terpotong.
 - herdr masih pra-1.0 dan deteksi agennya heuristik.
+
+### 9.19 Freebuff (agen coding gratis didanai iklan)
+
+**Apa itu:** rangkaian agen coding **gratis yang didanai iklan** dari Freebuff, Inc. (freebuff.com), versi gratis dari **Codebuff**, kerangka multi-agen sumber terbuka. Codebuff Pro berbayar, tanpa iklan, dengan model prioritas dan konteks lebih panjang; basis kode dan arsitektur multi-agen (file picker, planner, editor, reviewer) sama.
+
+**Antarmuka:**
+- **CLI:** `npm install -g freebuff`, lalu jalankan `freebuff` di folder proyek. Termasuk riset web dan penggunaan browser.
+- **Desktop:** macOS, Windows, Linux; menjalankan agen paralel secara lokal (beta menurut satu direktori); thread chat per proyek; integrasi GitHub, Linear, Notion, Stripe, Vercel, Supabase, Sentry, PostHog, Resend. Menurut README, Desktop juga bisa menjalankan **Claude Code dan Codex yang terpasang lokal** memakai akunmu sendiri, terpisah dari katalog bawaan Freebuff.
+- **Lainnya:** web (pembuat aplikasi: prompt jadi aplikasi full-stack yang dideploy), ponsel (Android sekarang, iOS menyusul), sandbox cloud untuk repositori GitHub, dan tab "Cowork" (belum diperiksa). Thread tersimpan di cloud sehingga bisa dimulai di desktop dan dilanjutkan di HP atau browser. Perlu login akun.
+- **Iklan:** teks kecil di antara giliran agen, bukan di dalam kode hasil atau popup.
+
+**Rincian pemakaian gratis** (README resmi dibaca 30 Oktober 2026; bisa berubah):
+- **Satuannya jam saldo, bukan lagi sesi.** Sejak 15 Oktober 2026 saldo dibaca dalam jam; 1 jam = 5 Freebucks. Info lama "5 sesi per hari" dari sebuah ulasan sudah usang.
+- **Jatah harian:** akses terbatas gratis 5 jam per hari (4 jam bila memakai VPN atau proxy), dipakai lebih dulu pada semua model; jam dari referral dan bounty masuk dompet dan dipakai setelahnya.
+- **Pengali per model:** model 1x memakai satu jam saldo per jam, model 3x memakai tiga jam; model di bagian "Unlimited" pada pemilih tidak mengurangi saldo. Pengali berubah-ubah; lihat pemilih model di aplikasi.
+- **Wilayah:** tersedia di semua negara. Wilayah yang didukung mendapat akses penuh; wilayah lain dan pengguna VPN mendapat akses terbatas ke 5 model: GLM 5.3 Flash, DeepSeek V4.1 Flash 10/17, MiMo v2.6 Flash Fast, Solar Mini 4, Solar Pro 4. Daftar wilayah yang didukung tidak disebut README.
+- Model mungkin disajikan dari build terkuantisasi (Q8_0); ketersediaan bergantung tingkat akses, produk, dan kapasitas.
+
+| Akses | Model (menurut README) |
+|---|---|
+| Penuh dan terbatas | MiMo v2.6 Flash Fast (bawaan), GLM 5.3 Flash, DeepSeek V4.1 Flash 10/17, Solar Mini 4, Solar Pro 4 |
+| Penuh saja | GPT-6 Luna, MiMo 2.6 Pro; DeepSeek V4.1 Flash Fast 10/17 dan GPT-6.1 Terra (paket berbayar dapat akses terbatas) |
+| Paket berbayar | Gemini 3.8 Flash, Muse Spark 1.3 |
+| AS, atau paket berbayar di wilayah lain | Gemini 4 Argon, GPT-6.1 Sol (satu sesi per hari per akun) |
+
+Beranda menampilkan "Claude Haiku 5.5" pada contoh antarmuka tetapi model itu tidak ada di katalog README; cek di aplikasi.
+
+**BYOK:**
+```
+Freebuff Desktop
+ ├─ Katalog bawaan (MiMo, GLM, DeepSeek, GPT-6 ...)  ──→ memakai JAM Freebuff
+ │                                                       (5 jam/hari gratis × pengali model, ada iklan)
+ └─ Agen lokal tersambung (Claude Code / Codex)      ──→ memakai kuota akun penyedia milikmu
+                                                         (di luar katalog Freebuff)
+ ✕  API key sendiri (Gemini / geraikita / OpenRouter): tidak ditemukan di dokumentasi
+```
+Karena README menyebut model tersambung "terpisah" dari katalog, pemakaian Claude Code atau Codex lokal kemungkinan mengikuti paket akun Claude atau ChatGPT-mu, bukan jam gratis Freebuff; README tidak menyatakan eksplisit apakah saldo jam ikut berkurang (buktikan dengan memantau indikator saldo). README malah menegaskan produknya tanpa langganan, kredit, atau API key. Untuk BYOK penuh pakai OpenCode, Kilo Code, atau Cline. Dukungan BYOK di Codebuff berbayar tidak diperiksa.
+
+**Pemetaan empat lapisan:** lapisan 1 (CLI, desktop, web, ponsel) + lapisan 2 (multi-agen Codebuff; menurut taksonomi 5.11 lebih mendekati agentic AI) + lapisan 4 (katalog model bawaan dibiayai iklan); tanpa BYOK dan gateway untuk paket gratis.
+
+```
+LAPISAN 1  Antarmuka   CLI (npm) │ Desktop (macOS/Windows/Linux) │ Web │ Android (iOS menyusul)
+              │         thread tersimpan di cloud: mulai di desktop, lanjut di HP/browser
+LAPISAN 2  Agen        Codebuff multi-agen: file picker → planner → editor → reviewer
+              │         + integrasi (GitHub, Linear, Stripe, Vercel, Supabase, ...)
+              │         + desktop juga bisa menjalankan Claude Code / Codex lokal (pakai akunmu)
+LAPISAN 3  Gateway     tidak ada untuk pengguna (pemilihan model dilakukan internal oleh Freebuff)
+              │
+LAPISAN 4  Penyedia    katalog model bawaan Freebuff, dibiayai iklan (tanpa API key dan tanpa kartu)
+```
+
+**Produk sejenis:**
+
+| Produk | Model biaya | Antarmuka | BYOK | Catatan |
+|---|---|---|---|---|
+| **Freebuff** | Gratis, didanai iklan | CLI, desktop, web, ponsel | Tidak (paket gratis) | Katalog model bawaan; desktop bisa menjalankan Claude Code/Codex lokal |
+| **Codebuff** | Berbayar, tanpa iklan | CLI, SDK | Model dari Codebuff | Saudara berbayar dengan basis kode sama |
+| **OpenCode** | Perangkat lunak gratis | TUI, desktop, VS Code, web | Ya | Punya model gratis lewat layanannya (cek syarat); lihat 9.14 |
+| **Kilo Code / Cline** | Ekstensi gratis | VS Code, CLI | Ya | Bayar hanya pemakaian model |
+| **Antigravity** | Gratis dengan kuota akun Google | IDE | Tidak ditemukan | Lihat 9.8 |
+| **Jules** | Gratis (batas harian) | Web, CLI | Tidak | Agen cloud asinkron; lihat 9.9 |
+| **GitHub Copilot (Free)** | Gratis terbatas | Ekstensi IDE | Terbatas | Lihat 9.13 |
+| **OpenBot** | Aplikasi gratis; bayar lewat paketmu | Desktop + mobile | Ya (lewat agen) | Lihat 5.8 |
+| **Pembuat aplikasi** (Lovable, Bolt.new, v0, Replit) | Paket gratis + berbayar | Web | Tidak | Freebuff Web diposisikan sebagai alternatif gratisnya |
+
+**Hal yang perlu diwaspadai:**
+- **"Gratis" dibayar lewat iklan dan data.** Menurut README, data tidak dipakai melatih AI kecuali sebuah model atau fitur menyatakannya; bila ada pemberitahuan itu, Freebuff atau penyedia boleh menyimpan kiriman untuk pengembangan dan pelatihan, dan boleh membagikan atau menjualnya ke pihak ketiga. Pesan, jejak agen, dan file dipakai menjalankan layanan, dianalisis untuk personalisasi iklan, dan melatih model iklan; file proyek tidak diberikan ke penyedia iklan, tetapi mitra terbatas boleh mengevaluasi repositori yang dihubungkan ke Freebuff Cloud. Baca pemberitahuan data tiap model; jangan pakai proyek sensitif.
+- Kualitas terbatas: satu ulasan menilai tidak akan menggantikan Claude Code atau Cursor untuk backend kompleks (cukup untuk front-end dan coding sederhana). Klaim evaluasi Codebuff yang mengungguli Claude Code berasal dari pembuatnya.
+- Keberlanjutan: satu ulasan menyebut upaya serupa sebelumnya (Amp Code Free, didanai iklan) hanya bertahan beberapa bulan (satu blog; cek sendiri). Satuan jatah baru berganti dua minggu sebelum dicek.
+- Pasang dari sumber resmi: ada beberapa salinan atau fork repositori bernama freebuff dan codebuff; situs resmi menautkan ke github.com/CodebuffAI. Baca skrip dan paket sebelum `npm install -g`; unduh desktop hanya lewat freebuff.com. Repo berlisensi Apache-2.0 menurut GitHub, tetapi layanan hosted tunduk pada ketentuan dan privasinya.
+
+### 9.20 Omnirush (agen coding dan riset gratis, dibayar dengan data)
+
+**Apa itu:** agen coding dan riset gratis dengan aplikasi desktop dan CLI. Slogan: "The $200-a-month AI. Free." (membandingkan dirinya dengan ChatGPT Pro $200 per bulan), tanpa kartu dan tanpa tier berbayar.
+
+- **Antarmuka:** desktop (Windows x64, macOS Apple silicon, Linux x64/arm64), CLI (`npm i -g omnirush@latest`, lalu `omnirush login`; Node.js 22.19 atau lebih baru), dan chat web. Satu akun untuk semuanya.
+- **Agen:** bekerja pada folder proyek; ada **swarm agents** (sub-agen paralel yang membagi tugas dan saling memeriksa), workspace, audit trail, workflows, dan mode "Full permissions". Untuk rekayasa perangkat lunak dan riset (laboratorium, matematika, penulisan).
+- **Model:** GPT 6 Astra, GPT 6.1 Sol, GPT 6 Sol (menurut situs); BYOK tidak disebut.
+- **Syarat:** akun GitHub berumur minimal 7 hari; sebagian pendaftaran ditahan untuk ditinjau; 18 tahun ke atas.
+- **Klaim angka** (tidak diverifikasi): 49.000+ pendaftar, 181.000+ jam agen, 14 miliar token per hari. Build ada di GitHub (omnirush-ai/omnirush-gui) dengan checksum; tidak dinyatakan sumber terbuka.
+
+**Datamu adalah bayarannya** (kebijakan privasi, diperbarui 27 Oktober 2026): yang dikumpulkan meliputi chat, sesi agen, snapshot workspace, dan unggahan proyek (berkas kredensial seperti `.env` dan berkas kunci tidak diunggah, kecuali sudah di-commit ke git). Konten boleh dipakai melatih, menyempurnakan, mengevaluasi, menguji, dan memperbaiki model AI, dan boleh dibagikan atau dilisensikan ke mitra akademik, riset, teknis, dan pengembangan model. Informasi yang sudah masuk ke model atau kumpulan data turunan mungkin tidak bisa dipisahkan atau "dilupakan". Sebagian pengungkapan bisa dianggap "penjualan", "pembagian", atau iklan bertarget menurut hukum privasi tertentu; sisa data bisa tetap ada di cadangan dan arsip setelah akun dihapus; sistem otomatis menilai aktivitas dan bisa memengaruhi jatah dan status akun. Sumber dana selain itu tidak dijelaskan.
+
+```
+LAPISAN 1  Antarmuka   Desktop (Windows/macOS/Linux) │ CLI `omnirush` │ chat web
+              │          satu akun untuk semuanya; workspace, audit trail, workflows
+LAPISAN 2  Agen        agen coding dan riset + "swarm" (sub-agen paralel yang saling memeriksa)
+              │          izin sampai mode "Full permissions"
+LAPISAN 3  Gateway     tidak ada untuk pengguna
+              │
+LAPISAN 4  Penyedia    GPT 6 Astra / 6.1 Sol / 6 Sol (menurut situs), jatah harian gratis
+                       dibayar dengan data; BYOK tidak disebut
+```
+
+Polanya sama seperti Freebuff, Codex, dan Muse (lapisan 1, 2, dan 4 dalam satu paket); dengan swarm ia mendekati agentic AI (5.11).
+
+| Produk | Cara "gratis" | Model | BYOK | Harga data/privasi | Antarmuka |
+|---|---|---|---|---|---|
+| **Omnirush** | Jatah harian, tanpa kartu; akun GitHub ≥ 7 hari | GPT 6 Astra, 6.1 Sol, 6 Sol (klaim) | Tidak disebut | Data boleh dipakai melatih model dan dibagikan ke mitra | Desktop, CLI, web chat |
+| **Freebuff** | 5 jam per hari (pengali per model), didanai iklan | Katalog campur | Terbatas (Claude Code/Codex lokal) | Iklan dan pemberitahuan data per model | CLI, desktop, web, ponsel |
+| **OpenCode** | Perangkat lunak gratis | Bebas | Ya | Mengikuti penyedia pilihanmu | TUI, desktop, VS Code, web |
+| **Codex** | Ikut paket ChatGPT (gratis terbatas) | Keluarga GPT | Terbatas | Kebijakan OpenAI | CLI, ekstensi IDE, desktop, cloud |
+| **Antigravity** | Kuota akun Google | Gemini + Claude/OpenAI tertentu | Tidak ditemukan | Cek kebijakan Google | IDE |
+| **Jules** | 15 tugas per hari | Gemini | Tidak | Kode disalin ke VM Google | Web, CLI |
+| **GitHub Copilot Free** | Jatah terbatas | Multi-model | Terbatas | Kebijakan GitHub | Ekstensi IDE |
+| **OpenBot** | Aplikasi gratis; bayar lewat paketmu | Paket/API/lokal | Ya (lewat agen) | Data lokal; penyedia tetap menerima prompt | Desktop + mobile |
+
+**Hal yang perlu diwaspadai:**
+1. **Privasi:** jangan dipakai untuk kode pribadi atau perusahaan, data klien, data laboratorium, atau apa pun yang sensitif; data yang masuk ke pelatihan tidak bisa ditarik kembali.
+2. **Izin agen:** kebijakan menyatakan pengguna bertanggung jawab meninjau aktivitas otomatis, mengelola izin, menyimpan cadangan, dan memakai isolasi; isi repositori atau pihak ketiga bisa memengaruhi agen (prompt injection). Hindari "Full permissions" di proyek yang tak bisa dibatalkan.
+3. **Klaim sulit diverifikasi:** hubungan dengan OpenAI tidak dijelaskan (akses resmi atau lewat perantara). Satu sumber menyebut GPT-6 Astra tidak gratis lewat OpenAI (masuk jatah langganan ChatGPT; API berbayar). Uji sendiri dengan cara di 2.13 (identitas model, tool calling, konteks). Jatah harian yang sebanding dengan paket $200 tidak terbukti; sumber dana dan keberlanjutan tidak pasti. Halaman perbandingan "vs Cursor / Claude Code / opencode / Freebuff" ditulis Omnirush sendiri (pemasaran).
+4. **Pemasangan:** `npm i -g` dan pemasang `.exe` menjalankan kode luar; cocokkan checksum dari halaman rilis GitHub resmi.
+5. **Nama mirip:** OmniRoute adalah gateway AI yang berbeda; pastikan membuka omnirush.ai.
+
+**Cocok untukmu?** Tambahan gratis untuk eksperimen dan proyek publik atau sumber terbuka. Untuk proyek pribadi atau sensitif, tetap pakai setup BYOK.
+
+### 9.21 opencode-free-bridge: contoh jalur berisiko (menembus pembatasan akses)
+
+Repositori `azrinaldi/opencode-free-bridge` dicatat di sini sebagai **contoh jalur berisiko**, bukan rekomendasi, dan tanpa panduan pemasangan.
+
+**Fungsi (menurut README):** server lokal (`http://127.0.0.1:20129/v1`, key literal `public`, tanpa akun) yang membuat model gratis OpenCode (mis. `big-pickle`, `mimo-v2.6-flash-free`, `nemotron-3-ultra-free`, `deepseek-v4.1-flash-free`, `glm-5.3-flash-free`; daftar dinamis) terlihat sebagai endpoint OpenAI-compatible bagi klien apa pun (9Router, Cursor, Continue, LiteLLM, Open WebUI, SDK OpenAI), dengan penyesuaian seperti anggaran token model penalaran dan normalisasi `reasoning_content`.
+
+**Masalahnya:** gerbang gratis OpenCode menolak klien lain dengan pesan bahwa free tier hanya bisa dipakai dari dalam OpenCode. Bridge ini **meniru identitas CLI OpenCode** (sidik jari TLS, User-Agent, header sesi, nama alat), menurunkan "resep" dari kode sumber OpenCode, memperbaiki diri otomatis saat upstream memperketat gerbang, dan punya mekanisme pergantian IP keluar. Artinya ia **menghindari kontrol akses yang sengaja dipasang penyedia**. Ketentuan layanan OpenCode belum dibaca, tetapi pembatasannya tertulis jelas di pesan galat upstream, jadi hampir pasti bertentangan.
+
+```
+Klien / agen:  Cherry Studio, Cline, Cursor, Continue, SDK ...
+   │  OpenAI-compatible: http://127.0.0.1:20129/v1  (key "public")
+LAPISAN 3  opencode-free-bridge (server lokal, Bun, tanpa autentikasi)
+   │     menyamar sebagai klien OpenCode resmi
+LAPISAN 4  inferensi gratis OpenCode (satu upstream)
+```
+
+Adapter atau proxy lapisan 3 dengan **satu upstream**, bukan router lintas penyedia.
+
+| Alat | Upstream | Cara mengakses | Status |
+|---|---|---|---|
+| **opencode-free-bridge** | Satu: inferensi gratis OpenCode | Meniru klien resmi | Menembus batasan "hanya dari dalam OpenCode" |
+| **freellmapi** | Banyak penyedia | Key API resmi tiap penyedia gratis | Jalur resmi (cek syarat tiap penyedia) |
+| **9Router** | Banyak | API key, OAuth, cookie, MITM (campuran) | Sebagian jalur berisiko (lihat 6.2) |
+| **LiteLLM** | 100+ penyedia | Key API resmi | Jalur resmi |
+| **OpenRouter model `:free`** | Marketplace | Key OpenRouter | Resmi |
+
+**Risiko:** blokir IP dan hilangnya akses gratis (bisa mengganggu pemakaian sah dari jaringan yang sama); rapuh karena bergantung detail internal upstream; server tanpa autentikasi; pemasangan lewat `curl | bash` dan **pembaruan otomatis tiap 6 jam dari GitHub** (risiko rantai pasok); relay opsional menerima seluruh prompt; prompt tetap dikirim ke layanan gratis OpenCode; proyek kecil (69 bintang, satu pemelihara, MIT; mendukung Linux dan macOS, Windows lewat WSL).
+
+**Cara sah untuk tujuan yang sama:** OpenCode resmi dengan model gratisnya (OpenBot dan Code Mate Cherry Studio juga bisa menjalankannya), OpenCode Zen atau Go bila ingin akses terdokumentasi lewat endpoint, serta freellmapi, OpenRouter `:free`, Groq, Cerebras, NVIDIA NIM, atau tier gratis Gemini dengan key resmi lewat 9Router atau API Gateway Cherry Studio.
+
+### 9.22 CodeBuddy: dua produk berbeda dengan nama sama
+
+**1. codebuddy.com (KeyboardCat, Inc.): studio dan jasa pembuatan perangkat lunak.** Halamannya menyatakan ia bukan plugin asisten coding IDE dengan nama sama. Slogan: "stop renting. own your software."; target pemilik bisnis kecil dan menengah tanpa latar teknis; klaim membangun perangkat lunak khusus "90% lebih murah" dalam 2 sampai 12 minggu ("AI for Speed & Cost, Humans for Certainty"). Dua penawaran: **CodeBuddy Studio** (platform pembangun berbantuan AI, bayar sesuai pemakaian, dengan dukungan "CodeBuddies" profesional, menekankan perencanaan dan spesifikasi, bukan vibe coding) dan **CodeBuddy Solutions** (tim ahli membuatkan perangkat lunak; penawaran gratis berupa harga, jadwal, dan prototipe). Tabel perbandingan di situs (vs Lovable dan Claude) dinilai CodeBuddy sendiri; klaim pengguna dan testimoni tidak diverifikasi. Paling tepat disebut **layanan pembuatan perangkat lunak dengan tim manusia**, di luar kerangka empat lapisan.
+
+**2. CodeBuddy dari Tencent Cloud (codebuddy.ai / .cn): alat coding AI.** Tiga bentuk: **Plugin** (VS Code, JetBrains, Xcode, Visual Studio, dan lain-lain), **IDE** ("Conversation as Programming"), dan **CLI** (`npm install -g @tencent-ai/codebuddy-code`). Fitur: penyelesaian kode, mode agen (daftar tugas lalu eksekusi setelah persetujuan), agen kustom, memori, aturan (`.codebuddy/rules`), MCP, **integrasi model kustom lewat API**, Figma ke kode, integrasi Supabase dan Tencent CloudBase, deployment satu klik. Satu ringkasan riset menyebut CLI bisa menyajikan UI web lokal (`codebuddy --serve`) dan dibedakan dari **WorkBuddy**, agen produktivitas Tencent yang lebih luas. Harga berbeda per wilayah dan promosi pratinjau model bersifat sementara. Lapisan: 1 + 2, model dari Tencent plus model kustom lewat API; sejajar dengan Cursor, Cline, Kilo Code.
+
+| | CodeBuddy KeyboardCat | CodeBuddy Tencent |
+|---|---|---|
+| Jenis | Studio + jasa pembuatan perangkat lunak | Plugin, IDE, dan CLI agen coding |
+| Target | Pemilik bisnis tanpa latar teknis | Pengembang dan pemula |
+| Model | Tidak disebut | Model Tencent + API kustom |
+| Sepadan dengan | Lovable/Replit + konsultan | Cursor / Cline / Kilo Code / Qwen Code |
+| Gratis? | Penawaran gratis berupa kuotasi dan prototipe | Beragam per wilayah (cek harga) |
+
+Pastikan membuka alamat yang benar (codebuddy.com vs codebuddy.ai), dan jangan menyalin harga RMB ke halaman USD.
+
+### 9.23 Pi (pi.dev): harness minimal yang dibentuk lewat ekstensi
+
+**Apa itu:** agen coding berbasis terminal yang sengaja dibuat minimal, dari Earendil Inc. (MIT). Situs menyebutnya "minimal agent harness": kamu menyesuaikan Pi dengan alur kerjamu, bukan sebaliknya. Versi 1.0 sudah dirilis bersama Pi Durable.
+
+**BYOK: Ya.** Pi mendukung 15+ penyedia dan ratusan model (Anthropic, OpenAI, Google, Azure, Bedrock, Mistral, Groq, Cerebras, xAI, Hugging Face, Kimi For Coding, MiniMax, NVIDIA, OpenRouter, Ollama, dan lain-lain), dengan autentikasi lewat API key atau OAuth. Model bisa diganti di tengah sesi (`/model` atau `Ctrl+L`; `Ctrl+P` berputar di antara favorit). Penyedia dan model kustom ditambah lewat `models.json` atau ekstensi, jadi endpoint OpenAI-compatible (geraikita, 9Router, freellmapi) secara prinsip bisa ditambahkan (format `models.json` belum dibaca). Untuk OAuth (login akun langganan), cek aturan penyedia soal alat pihak ketiga.
+
+**Fungsi:**
+- **Empat mode:** interaktif (TUI penuh), print/JSON (`pi -p "query"` untuk skrip), RPC (protokol JSON lewat stdin/stdout), dan SDK untuk disematkan di aplikasi lain (situs menyebut OpenClaw sebagai contoh integrasi nyata).
+- **Riwayat berbentuk pohon:** `/tree` untuk kembali ke titik mana pun dan bercabang; ekspor HTML (`/export`) atau bagikan sebagai gist (`/share`).
+- **Rekayasa konteks:** prompt sistem minimal, `AGENTS.md`, `SYSTEM.md`, kompaksi otomatis yang bisa dikustomisasi, skill yang dimuat sesuai kebutuhan, template prompt Markdown; ekstensi bisa menyuntik pesan sebelum tiap giliran, menyaring riwayat, membuat RAG, atau memori jangka panjang.
+- **Mengarahkan agen yang sedang bekerja:** `Enter` mengirim pesan arahan (menyela alat berikutnya), `Alt+Enter` mengirim tindak lanjut (menunggu agen selesai).
+
+**Filosofi "primitif, bukan fitur":**
+
+| Fitur | Status bawaan Pi | Cara mendapatkannya |
+|---|---|---|
+| MCP | Sekarang bawaan, plus Codemode (agen merangkai panggilan alat di sandbox JavaScript) | Bawaan; ekstensi MCP juga masih didukung |
+| Sub-agen | Tidak ada | Jalankan instance Pi lewat tmux, ekstensi, atau paket |
+| Izin (popup) | Tidak ada | Jalankan di kontainer, atau bangun alur konfirmasi lewat ekstensi |
+| Plan mode | Tidak ada | Tulis rencana ke berkas, ekstensi, atau paket |
+| To-do | Tidak ada | Berkas `TODO.md` atau ekstensi |
+| Bash latar belakang | Tidak ada | tmux |
+
+**Ekstensi dan paket:** ekstensi adalah modul TypeScript dengan akses ke alat, perintah, pintasan, peristiwa, dan seluruh TUI; 50+ contoh tersedia (sub-agen, plan mode, permission gate, path protection, **eksekusi SSH**, sandbox). Ekstensi, skill, prompt, dan tema bisa dibundel sebagai paket dan dipasang dari npm atau git (`pi install npm:...`). Ada mode "ubah dirinya sendiri": minta Pi membangun ekstensi lalu `/reload`.
+
+```
+LAPISAN 1  Antarmuka   TUI interaktif │ mode print/JSON │ RPC (stdin/stdout) │ SDK (disematkan di aplikasi lain)
+              │
+LAPISAN 2  Agen        Pi = harness minimal: loop + alat dasar
+              │          └─ ekstensi TypeScript │ skill │ prompt template │ paket (npm/git)
+              │             (sub-agen, plan mode, izin, SSH, sandbox: dibuat sendiri atau dipasang)
+LAPISAN 3  Gateway     tidak ada bawaan (opsional: penyedia kustom ke 9Router / freellmapi)
+              │
+LAPISAN 4  Penyedia    BYOK: Anthropic, OpenAI, Google, Azure, Bedrock, Mistral, Groq, Cerebras, xAI, ... Ollama
+```
+
+Pi adalah **harness** (lihat 5.12) yang sengaja paling tipis; karena ada mode SDK dan RPC, ia juga bisa menjadi mesin di bawah produk lain.
+
+| Produk | Karakter | BYOK | Catatan |
+|---|---|---|---|
+| **Pi** | Harness minimal, dibentuk lewat ekstensi | Ya | MIT; sub-agen, plan mode, dan izin ditambah sendiri |
+| **OpenCode** | Lebih lengkap: TUI, desktop, VS Code, web | Ya | Lihat 9.14 |
+| **Aider** | Berbasis git, penyuntingan banyak file | Ya | Tiap perubahan jadi commit |
+| **Crush** | TUI terminal | Ya | Lisensi source-available |
+| **Goose** | Agen umum berbasis MCP | Ya | Di Linux Foundation |
+| **Cline CLI / Kilo CLI** | Pasangan ekstensi VS Code | Ya | Lihat 9.6 |
+| **Claude Code** | Harness lengkap, tertutup | Lewat gateway | Lihat 9.3 |
+| **Codex CLI** | Harness OpenAI | Terbatas | Lihat 9.12 |
+| **Hermes Agent** | Agen self-improving dengan memori dan skill | Ya | Lebih "berbaterai" daripada Pi |
+
+OpenBot mencantumkan Pi di daftar agen yang bisa dijalankannya (5.8).
+
+**Hal yang perlu diwaspadai:** tanpa popup izin bawaan (alat berjalan dengan hak penggunamu kecuali memakai kontainer atau permission gate; pakai Git); **paket dan ekstensi adalah kode pihak ketiga** (`pi install npm:...` atau `git:...` memasang modul yang bisa mengakses alat dan TUI; risiko rantai pasok seperti pada marketplace agen lain, lihat 5.5); pemasangan `curl -fsSL https://pi.dev/install.sh | sh` (atau npm, pnpm, bun, PowerShell): baca skripnya; tidak ada memori bawaan (buat lewat ekstensi atau memory layer, lihat 5.6); mode "memodifikasi dirinya sendiri" berarti tinjau perubahan yang dibuat agen. **Cocok untukmu:** bila suka terminal dan ingin kendali penuh atas konteks dan alur kerja; mulai dari agen yang lebih lengkap (OpenCode, Kilo Code) bila ingin siap pakai.
+
+### 9.24 DeepSeek Harness (dsh): harness sumber terbuka berbasis plugin
+
+**Apa itu:** harness agen sumber terbuka dari DeepSeek dalam **pratinjau pengembang** (MIT; deepseek.com/en/harness). Berjalan sebagai aplikasi desktop (macOS Apple silicon, Windows 64-bit), Web UI lokal, CLI headless, dan SDK Python. Rilis sekitar 13 Agustus 2026 menurut satu sumber; kini pratinjau publik di seluruh dunia. Dibangun di atas arsitektur **Cordis** "everything is a plugin": model, alat, skill, sesi, sandbox, penyimpanan, loop, penjadwalan, dan UI berada di balik batas plugin dan bisa diganti lewat konfigurasi. Itu rumus Agent = Model + Harness (5.12) dengan semua bagian bisa dilepas-pasang.
+
+**Fungsi (menurut situs):** pekerjaan sehari-hari (mengelola file, menganalisis data Excel, menyusun dokumen Word/PDF, membuat slide); coding (menjelajah repositori, memperbaiki bug, membangun fitur, menjalankan tes, pratinjau diff langsung); riset dengan kutipan sumber; tugas latar belakang dan terjadwal; plugin yang bisa dipasang atau dibuat lewat chat di **Creator mode**; tampilan jejak eksekusi (trajectory) yang mencatat setiap injeksi konteks; **empat mode** (Standard, Code, Minimal, Creator); plugin resmi "Experimental": Agent teams, Auto approval review, Scheduled tasks, Voice input; subagen dan agent loop. Menjalankan cepat: `npx @deepseek-ai/dsh web`, lalu buka `http://127.0.0.1:3080` (Node.js 22.19 atau lebih baru, atau 24+).
+
+**BYOK: Ya.** Di Settings → Models, key API DeepSeek berlaku pada permintaan berikutnya tanpa restart server. Katalog menambah Anthropic dan OpenAI lewat API key, sedangkan Bedrock, Vertex, Azure, dan Codex butuh kredensial bawaan masing-masing (kredensial AWS dan region, proyek ADC, api-version, OAuth). Ada opsi **Custom model API** untuk gateway atau endpoint self-hosted; panduan pihak ketiga menunjukkan konfigurasi dengan `displayName`, `apiKeyEnv`, `api` (mis. `openai-responses`), `baseURL`, dan daftar `models` (penemuan model lewat `GET /models`; bila tidak ada, ID model diisi manual). Satu sumber menyebut model lokal didukung lewat plugin atau Ollama. Jangan menaruh API key di `cordis.yml`, `settings.yaml`, kode, atau log commit: pakai penyimpanan kredensial di Web UI atau referensi variabel lingkungan. Sumber terbuka bukan berarti pemakaian model gratis. Karena endpoint kustomnya OpenAI-compatible, Gemini, geraikita, 9Router, atau freellmapi secara prinsip bisa ditambahkan (uji dengan 2.16).
+
+```
+LAPISAN 1  Antarmuka   Desktop (macOS/Windows) │ Web UI (127.0.0.1:3080) │ CLI headless │ SDK Python
+              │         empat mode: Standard │ Code │ Minimal │ Creator
+LAPISAN 2  Agen        DeepSeek Harness (dsh): harness berbasis plugin Cordis
+              │            └─ plugin: model, alat, skill, sesi, sandbox, loop, penjadwalan, UI
+              │               (subagen, agent teams, auto-approval, jadwal: eksperimental)
+LAPISAN 3  Gateway     tidak ada bawaan (opsional: "Custom model API" ke 9Router / freellmapi / gateway lain)
+              │
+LAPISAN 4  Penyedia    BYOK: DeepSeek API, Anthropic, OpenAI, Bedrock, Vertex, Azure, Codex (OAuth), Ollama, kustom
+```
+
+**Posisi:** harness di lapisan 2 dengan antarmuka (lapisan 1) yang dibundel. Karena fokusnya juga pekerjaan umum (dokumen, spreadsheet, slide), ia mendekati gabungan Claude Cowork dan Claude Code, tetapi sumber terbuka dan BYOK. Free Claude Code (6.9) mendaftarkannya sebagai salah satu dari 12 harness.
+
+| Produk | Jenis | Lisensi | BYOK | Antarmuka | Catatan |
+|---|---|---|---|---|---|
+| **DeepSeek Harness** | Harness + aplikasi, plugin Cordis | MIT | Ya (banyak penyedia + kustom) | Desktop, web, CLI, SDK | Pratinjau; tugas umum dan coding |
+| **Claude Desktop** (Chat/Cowork/Code) | Klien + agen | Tertutup | Tidak (Claude saja) | Desktop | Lihat 10.7 |
+| **OpenCode** | Harness coding | MIT | Ya | TUI, desktop, VS Code, web | Lihat 9.14 |
+| **Pi** | Harness minimal | MIT | Ya | TUI, RPC, SDK | Lihat 9.23 |
+| **Goose** | Agen umum berbasis MCP | Sumber terbuka | Ya | Desktop, CLI | Di Linux Foundation |
+| **Hermes Agent** | Agen self-improving | MIT | Ya | CLI, pesan | Lihat 5.2 |
+| **OpenBot** | Tim agen lintas harness | Source-available | Lewat agen | Desktop, mobile | Lihat 5.8 |
+| **Freebuff Desktop** | Agen gratis didanai iklan | Campuran | Terbatas | Desktop, CLI | Lihat 9.19 |
+
+**Hal yang perlu diperhatikan:** pratinjau pengembang (perubahan yang merusak diharapkan; kunci versi untuk eksperimen; plugin "Experimental" belum stabil); mode izin ("Workspace Write") dan plugin "Auto approval review": pahami yang diizinkan dan pakai Git; **Creator mode dan plugin pihak ketiga** (agen bisa menulis dan memasang plugin lewat `plugin_manager`; plugin komunitas ber-tag `dsh-plugin` di GitHub adalah kode pihak ketiga dengan risiko rantai pasok: baca sebelum memasang); kebijakan privasi dan syarat penggunaan belum dibaca (bila memakai API resmi DeepSeek, prompt dikirim ke layanan DeepSeek); detail penyedia dan konfigurasi banyak dari ulasan pihak ketiga (cek dokumentasi resmi deepseek-harness.github.io); nama model di contoh situs ("DeepSeek-V41-Flash High") tidak sama persis dengan dokumentasi pihak ketiga (deepseek-v4-flash, deepseek-v4-pro); Node.js 22.19+ (Termux belum diverifikasi). **Cocok untukmu:** pilihan BYOK menarik bila ingin satu aplikasi desktop terbuka untuk dokumen, spreadsheet, dan coding dengan Gemini atau geraikita lewat endpoint kustom; uji dulu pada proyek yang bisa dibatalkan.
+
+### 9.25 ECC (affaan-m/ECC): paket optimasi di atas harness
+
+**Apa itu:** sistem optimasi kinerja untuk agent harness (github.com/affaan-m/ECC): satu paket skill, agen, hook, aturan, memori, dan pemindai keamanan yang dipasang di atas harness agen coding, terutama Claude Code. MIT; 301,9 ribu bintang, 44,5 ribu fork, rilis terbaru 2.2.3 (1 Oktober 2026). Pemelihara satu orang (affaan-m); ada sponsor dan paket berbayar **ECC Pro** (aplikasi GitHub hosted untuk repositori privat, mulai $19 per kursi per bulan).
+
+**Isi (menurut README):** alur `plan → test → implement → review → verify → remember → improve`; 71 agen, 314 skill, 98 shim perintah, hook (penegakan, ringkasan sesi, pembelajaran berkelanjutan), aturan, dan pemindai **AgentShield** (prompt, hook, konfigurasi MCP, izin, rahasia); **Memory Vault** (`ecc memory`): memori Markdown lokal yang bisa dibaca banyak harness dengan penyimpanan terpisah proyek, tim, dan pengguna (README menekankan memori itu konteks yang belum ditinjau, bukan kebijakan yang dieksekusi). Distribusi resmi: npm `ecc-universal` dan `ecc-agentshield`, plugin `ecc@ecc`, situs ecc.tools; README memperingatkan unggahan ulang dan mirror pihak ketiga bisa berisi malware.
+
+**Posisi:** bukan harness, melainkan **paket konfigurasi dan perluasan di atas harness lapisan 2**, setingkat oh-my-claudecode dan oh-my-hermes (5.7), ditambah memory layer pendamping (5.6).
+
+| Harness | Status menurut README |
+|---|---|
+| Claude Code | Utama; plugin `ecc@ecc` |
+| Codex, Qoder | Jalur plugin native |
+| Kimi Code | File proyek yang dikelola ECC (`.kimi-code`) |
+| **Antigravity** | **Target install native (ECC 2.2.0+)** |
+| Cursor, OpenCode, Gemini, Zed, Copilot, Qwen, Hermes, OpenClaw, CodeBuddy, JoyCode | Adaptor dengan kemampuan terbatas |
+| **DeepSeek Harness** | **Tidak ada target; tidak disebut di halaman yang dibaca** |
+
+Halaman yang diambil terpotong sebelum matriks dukungan platform, jadi tingkat dukungan tiap adaptor tidak terlihat; README meminta membaca matriks itu sebelum mengira semua fitur setara.
+
+**Di Antigravity: ada target native.** Panduan Antigravity ECC menyatakan Antigravity 2.0 menemukan kustomisasi workspace dari direktori `.agents/` di dalam proyek, dan target Antigravity ECC memasang rules, workflows, skills, dan custom agents native ke sana. Instalasi native butuh ECC 2.2.0 atau lebih baru (ECC 2.1.0 memakai adaptor `.agent/` lama).
+
+```
+ECC (repositori)                             Proyekmu (dibaca Antigravity 2.0)
+rules/           ───────────────────→    .agents/rules/        trigger: always_on atau glob
+commands/        ───────────────────→    .agents/workflows/    dipanggil dengan /nama
+skills/<nama>/   ───────────────────→    .agents/skills/<nama>/SKILL.md
+agents/*.md      ───────────────────→    .agents/agents/*.md   tier model → flash/pro; nama alat disesuaikan
+```
+
+Cara pasang (dari folder proyek): pastikan Node.js 18+; `npm view ecc-universal@2.2.3 version`; `npx ecc-universal@2.2.3 install --profile minimal --target antigravity` (atau dari salinan repositori yang sudah ditinjau: `install.sh --profile minimal --target antigravity`); verifikasi dengan `doctor --target antigravity` dan `list-installed --target antigravity`; mulai percakapan baru di Antigravity, buka **Settings > Customizations**, pastikan skill workspace muncul, lalu panggil satu skill dengan nama persisnya. Catatan: panduan menyebut "Antigravity 2.0" tanpa membedakan IDE dan aplikasi desktop; karena aplikasi desktop 2.0 membaca `.agents/` yang sama menurut dokumentasinya kemungkinan berlaku, tetapi belum diverifikasi (uji lewat langkah terakhir); pemetaan hanya rules, workflows, skills, dan agents (hook runtime ala Claude tidak disebut untuk target ini); aturan tanpa `trigger` tidak pernah dimuat (ECC menambahkan frontmatter aktivasi otomatis, periksa hasilnya); jangan memasang ulang lewat dua jalur yang bertumpuk (duplikasi skill dan konfigurasi).
+
+**Di DeepSeek Harness: tidak secara resmi.** Untuk harness tanpa target native, README menyediakan **panduan adaptasi manual** (`docs/MANUAL-ADAPTATION-GUIDE.md`, belum dibaca) untuk membawa sebagian kecil skill dan instruksi alur kerja ke alat bergaya chat tanpa berpura-pura hook atau penemuan skill native tersedia. Jalur yang mungkin: (1) cek dokumentasi dsh apakah membaca folder skill berformat `SKILL.md` (belum diverifikasi; bila ya, menyalin beberapa skill ECC seperti TDD dan tinjauan keamanan mungkin berfungsi); (2) adaptasi manual ke `AGENTS.md` atau konteks proyek, tanpa hook; (3) pasang ECC di Claude Code (atau OpenCode atau Codex) lalu arahkan ke model DeepSeek lewat gateway (README menyatakan hook, skill, perintah, dan aturan ECC agnostik penyedia selama CLI `claude` berjalan, dengan contoh `ANTHROPIC_BASE_URL`; Free Claude Code di 6.9 bisa mengarahkan Claude Code ke DeepSeek, hasil dengan model non-Claude bervariasi).
+
+**Hal yang perlu diwaspadai:** pasang hanya dari sumber resmi dan tinjau paketnya (README menegaskan pin versi bukan audit keamanan atau pemeriksaan integritas); hook menjalankan skrip pada peristiwa alat dan aturan dimuat selalu: mulai dari profil `minimal` dan instal aturan selektif (README menyarankan `common` ditambah satu paket bahasa; skill dan agen yang banyak menambah beban konteks); `/astra-review` mengirim diff ke GPT-6-Astra lewat Codex CLI dengan login ChatGPT dan README menyatakan memanggilnya berarti setuju mengirim diff ke OpenAI; README memuat tautan afiliasi dan sponsor (mis. `aff=ecc`, ECC Pro); proyek berubah cepat oleh satu pemelihara dengan rilis mingguan dan jumlah (71 agen, 314 skill) adalah klaim README; Memory Vault menyimpan konteks yang belum diverifikasi: jangan taruh rahasia dan jangan perlakukan isinya sebagai perintah. **Saran:** untuk Antigravity coba profil `minimal` di proyek uji dan cek di Settings > Customizations; untuk DeepSeek Harness jangan berharap dukungan resmi.
 
 ---
 
@@ -2003,6 +2707,43 @@ claude.ai (web)                         Claude Code / agen lokal
 - Pemampatan memakai model: installer mengajak masuk dengan email dan memberi percobaan gratis 30 hari, lalu kamu memilih penyedia (observer bawaan, key OpenRouter atau Gemini milikmu, atau paket Anthropic). Bisa dilewati dengan flag `--provider`.
 - `npx` dan skrip `curl | bash` menjalankan kode dari internet; baca repositori dan skripnya. README juga menyebut token kripto CMEM dari pihak ketiga; itu tidak diperlukan untuk memakai plugin, pertimbangkan sendiri.
 
+### 10.12 Cody (meetcody.ai): platform agen AI untuk bisnis
+
+**Apa itu:** platform agen AI untuk bisnis ("The AI trained on your business") dari CodeSM Group: perusahaan menghubungkan dokumen, situs, dan sistem, lalu agen menjawab dan bertindak berdasarkan pengetahuan itu. Bukan alat coding dan bukan klien chat pribadi. Beranda membedakannya dari ChatGPT: ChatGPT mengenal internet publik, Cody mengenal bisnismu.
+
+**Tiga produk:**
+- **Cody Assist (pengetahuan dan dukungan):** menjawab dari dokumen, kebijakan, dan basis pengetahuan dengan sumber dilampirkan (tanya-jawab karyawan HR/TI/operasional, dukungan pelanggan di website; integrasi Slack dan Discord). Bisa dimulai gratis tanpa kartu.
+- **Cody Convert (agen proaktif di website, akses awal):** membaca sumber kunjungan, riwayat, halaman, dan waktu di halaman, lalu membuka percakapan saat niat melewati ambang; menjawab keberatan, menjadwalkan rapat, merutekan prospek.
+- **Cody Live (avatar dan pengalaman):** karakter berwajah dan bersuara untuk acara, dengan permainan, demo, dan penangkapan prospek.
+
+**Kontrol yang disorot:** retrieval dari dokumen, drive, situs, tiket, dan database (satu basis pengetahuan bersama untuk semua agen); alat dan integrasi dengan persetujuan yang ditentukan; izin per peran; **model agnostik** (dipilih per alur kerja, bisa diganti tanpa membangun ulang); log audit yang bisa diekspor; opsi cloud, cloud privat, hibrida, atau on-premises; "Solution Design Study" untuk penerapan kompleks atau teregulasi; API di developers.meetcody.ai.
+
+```
+LAPISAN 1  Antarmuka   widget chat di website │ Slack │ Discord │ avatar di acara │ API
+              │
+LAPISAN 2  Agen        Cody Assist │ Cody Convert │ Cody Live
+              │          + alat/integrasi dengan persetujuan, izin per peran, log audit
+              │          └─ basis pengetahuan bersama (RAG): dokumen, situs, tiket, database
+              │             (memori/pengetahuan bisnis, bukan lapisan baru)
+LAPISAN 3  Gateway     pemilihan model per alur kerja, terkelola di dalam platform
+              │
+LAPISAN 4  Penyedia    model dari berbagai pembuat (tidak dirinci); cloud/privat/on-prem
+```
+
+Produk SaaS yang **menggabungkan lapisan 1, 2, dan sebagian 3 dan 4** untuk perusahaan; pemilihan model adalah fitur platform, bukan gateway yang diatur sendiri. Apakah BYOK didukung tidak disebut di beranda.
+
+| | Cody | Cherry Studio Knowledge Base | NotebookLM |
+|---|---|---|---|
+| Untuk | Bisnis dan tim | Pribadi (DIY) | Pribadi dan belajar |
+| Deployment | SaaS (opsi privat/on-prem) | Lokal di komputermu | Cloud Google |
+| Tindakan | Alat dan integrasi dengan persetujuan | Terbatas pada fitur agen | Tidak |
+| Kontrol | Izin per peran, audit | Manual | Terbatas |
+| Model | Agnostik, dipilih per alur kerja | BYOK | Model Google |
+
+**Produk sejenis** (dari pengetahuan saya, belum dicek): Chatbase, CustomGPT, Botpress, Voiceflow, Intercom Fin, Microsoft Copilot Studio; yang bisa dijalankan sendiri: Dify dan Flowise (lebih mirip "bangun sendiri dengan key sendiri").
+
+**Catatan:** ada juga "Cody" dari Sourcegraph, asisten coding berbeda (dari pengetahuan saya). Angka pemasaran di beranda (jumlah bisnis, orang, token, vektor, negara) tidak terbaca saat diambil, dan halaman Pricing belum dibaca. Mengunggah dokumen bisnis ke SaaS berarti isinya diproses penyedia: cek kebijakan privasi, lokasi data, dan penyedia model sebelum memasukkan dokumen internal atau data pelanggan. Untuk eksperimen pribadi dengan BYOK, Knowledge Base Cherry Studio atau platform sumber terbuka lebih terkendali dan murah.
+
 ---
 
 ## 11. Susunan Akhir dan Rekomendasi Langkah
@@ -2076,21 +2817,37 @@ Produk yang menggabungkan beberapa lapisan dalam satu paket mudah dipakai tetapi
 | Produk | L1 Klien | L2 Agen | L3 Gateway | L4 Penyedia |
 |---|---|---|---|---|
 | 9Router | Tidak | Tidak | **Ya** | Tidak |
+| agent-device | Tidak | Alat di bawah harness lapisan 2 (kendali perangkat dan simulator) | Tidak | Tidak (model mengikuti agen) |
 | Antigravity | Ya | Ya | Tidak | Gemini + Claude/OpenAI tertentu |
+| box (Simular) | Konektor MCP di banyak aplikasi AI | Alat di bawah harness lapisan 2 (komputer Linux cloud) | Tidak | Tidak (model mengikuti agen; kredit Simular untuk model box tidak jelas) |
 | Cherry Studio | Ya | Fitur tambahan (Agent) | API Gateway lokal, tanpa fallback | Bebas (BYOK) |
 | Claude Console | Panel kontrol lapisan 4, bukan jalur permintaan | | | |
 | Claude Desktop | Ya | Ya (Cowork/Code) | Tidak | Claude |
+| codebase-memory-mcp | CBM Lens (UI browser), MCP | Alat MCP dan indeks graf kodebase di bawah harness | Tidak | Tidak (tanpa API key; model mengikuti agen) |
+| CodeBuddy (KeyboardCat) | Di luar kerangka: layanan pembuatan perangkat lunak dengan tim manusia | | | |
+| CodeBuddy (Tencent) | Plugin IDE, IDE, CLI | Agen coding | Tidak bawaan | Model Tencent + API kustom |
 | Codex | Ya | Ya | Tidak (opsional) | OpenAI |
+| Cody | Widget website, Slack, Discord, avatar | Agen bisnis (Assist, Convert, Live) | Pemilihan model internal | Model agnostik (tidak dirinci) |
+| Cognee | Plugin, MCP, SDK, UI lokal | Memory layer pendamping harness (graf pengetahuan) | Tidak | BYOK opsional (OpenAI bawaan, Ollama, atau tanpa key lewat GLiNER) |
+| DeepSeek Harness | Desktop, Web UI, CLI, SDK | Harness berbasis plugin Cordis | Tidak bawaan (Custom model API opsional) | BYOK (DeepSeek, Anthropic, OpenAI, Bedrock, Vertex, Azure, kustom) |
+| ECC | Plugin dan installer untuk banyak harness | Paket skill, agen, hook, aturan di atas harness | Tidak | Tidak (mengikuti harness) |
+| Free Claude Code | Pendamping (peluncur, Admin UI, bot Telegram/Discord) | Tidak (mengarahkan 12 harness) | **Ya** (proxy lokal; fallback model dan key) | 61 penyedia (key milikmu) |
+| Freebuff | CLI, desktop, web, ponsel | Multi-agen Codebuff | Tidak | Katalog model bawaan, didanai iklan |
 | freellmapi | Tidak | Tidak | **Ya** (lintas paket gratis) | Tidak (memakai key penyedia gratis milikmu) |
 | GitHub Copilot | Ya (ekstensi/CLI) | Ya (agent mode, cloud agent) | Tidak | Multi-model lewat GitHub |
 | herdr | Pendamping (pengelola agen) | Tidak | Tidak | Tidak |
 | Hermes Agent | CLI/pesan | Ya | Tidak | Bebas (BYOK) |
 | Jules | Ya (web/CLI) | Ya | Tidak | Gemini |
+| LibreChat | Web (server self-hosted) | Agents, Subagents, Skills, MCP | Tidak bawaan (endpoint gateway opsional) | BYOK (key admin atau `user_provided`) |
 | Microsoft Copilot (konsumen) | Ya | Sebagian | Tidak | Microsoft + OpenAI |
 | Muse by Meta | Ya | Ya | Tidak | Muse Spark |
 | oh-my-hermes | TUI `omh` | Perpanjangan agen Hermes (router skill, graf paralel) | Logika fallback model di dalam agen (bukan proxy) | Bergantung penyedia yang dipakai Hermes |
+| Omnirush | Desktop, CLI, web chat | Agen + swarm | Tidak | GPT 6 (klaim), dibayar dengan data |
 | OpenBot | Ya (desktop + mobile) | Koordinasi tim agen (Codex, Claude Code, OpenCode, dan lain-lain) | Fallback internal; endpoint OpenAI-compatible opsional | Paket langganan, API key, atau model lokal |
 | OpenCode | Ya (TUI/desktop/VS Code/web) | Ya | Zen (opsional) | BYOK + Zen/Go |
+| opencode-free-bridge | Tidak | Tidak | **Ya** (adapter satu upstream, berisiko) | Inferensi gratis OpenCode (meniru klien resmi) |
+| Pi | TUI, RPC, SDK | Harness minimal berbasis ekstensi | Tidak bawaan (penyedia kustom opsional) | BYOK (15+ penyedia) |
+| SwarmChat | Tampilan browser untuk manusia (hanya melihat) | Bus komunikasi antaragen (server + CLI) | Tidak | Tidak (model mengikuti tiap agen) |
 | Unsloth Studio | Ya (UI web) | Sebagian (tool calling) | Tidak | Lokal |
 
 ---
@@ -2103,26 +2860,38 @@ Produk yang menggabungkan beberapa lapisan dalam satu paket mudah dipakai tetapi
 - **Agen coding:** hindari mode tanpa persetujuan (Turbo di Antigravity) sebelum nyaman; jalankan di workspace tanpa hak istimewa dan commit sering. Jules menyalin kodemu ke VM Google, jadi cek kebijakan data untuk proyek sensitif.
 - **Agen otomatis tanpa persetujuan** (mis. Claude Code mengendalikan Codex lewat herdr dengan `--yolo`/`--dangerously-skip-permissions`): pengaman dinonaktifkan. Pakai Git, proyek terisolasi, dan hook daftar-tolak.
 - **Agen terkelola (Muse dan sejenis):** data berada di perusahaannya; pertimbangkan kepercayaanmu sebelum menyambungkan email atau data keuangan.
+- **Agen yang mengendalikan perangkat (agent-device):** pakai simulator, akun uji, dan data uji; bukti di PR bisa memuat data sensitif; perangkat hosted menerima build aplikasi (lihat 5.13).
 - **API Gateway Cherry Studio:** key-nya bisa memakai semua penyedia di aplikasi. Jangan taruh di repositori/tangkapan layar/log; bila bocor, hentikan gateway lalu Regenerate. Biarkan gateway hanya lokal.
 - **API murah dari reseller tak dikenal:** waspadai model masking (model murah diberi nama model mahal), konteks dipotong, streaming palsu, dan tagihan digelembungkan. Semua prompt, kode, dan isi `.env` lewat server mereka; gunakan key uji berisaldo kecil dan jangan kirim data sensitif (lihat 2.13).
 - **Bot Telegram:** set `ALLOWED_IDS` agar kuota tidak dipakai orang lain.
+- **Bus komunikasi antaragen (SwarmChat):** prompt injection antaragen; `--host 0.0.0.0` perlu TLS dan jaringan privat; jaga token admin dan token agen; jangan kirim rahasia lewat channel (lihat 5.17).
 - **Cherry Studio Channels (Telegram):** isi daftar ID chat yang diizinkan (kosong berarti semua chat, menurut string aplikasi).
+- **Ekstensi, paket, dan plugin pihak ketiga (Pi, DeepSeek Harness, dan sejenisnya):** kode yang bisa mengakses alat dan antarmuka; risiko rantai pasok; baca sebelum memasang. Mode agen yang membuat dan memasang ekstensi sendiri berarti tinjau perubahannya (lihat 9.23 dan 9.24).
 - **Fallback lintas penyedia:** pesan bisa sampai ke semua penyedia dalam rantai.
 - **Fine-tuning:** dataset bisa memuat data pribadi atau rahasia; jangan dikirim ke layanan pihak ketiga tanpa kebijakan jelas. Periksa lisensi model dasar, dan ingat model hasil latihan bisa menghafal dan membocorkan data latih (lihat 2.14).
 - **freellmapi:** jangan buka port 3001 ke internet; key penyedia tersimpan terenkripsi tetapi tetap di komputermu; prompt bisa dilayani penyedia mana pun yang aktif; pakai satu key sah per penyedia dan hormati ketentuan tiap paket gratis (lihat 6.7).
+- **Gateway multi-harness (Free Claude Code):** mengubah konfigurasi aplikasi lain; aktifkan Proxy Authentication dan biarkan lokal; bot Telegram dan Discord adalah kendali jarak jauh atas agen (isi ID yang diizinkan dan batasi direktori); fallback bisa menghabiskan kuota beberapa penyedia (lihat 6.9).
 - **Gateway/agen pihak ketiga (9Router, Hermes, OpenClaw):** proyek baru dan viral di medsos bukan jaminan aman. Cek repositori resmi, baca skrip pemasangan, jauhi jalur OAuth/cookie/MITM bila bisa, dan waspada skill/marketplace pihak ketiga (ada kasus malware di ClawHub).
+- **Harness dan izin:** izin ditegakkan harness, bukan model. Mode tanpa persetujuan (`--dangerously-skip-permissions`, "Full permissions") mematikan penjaga itu (lihat 5.12).
 - **Hindari "key gratis" dari situs/grup tidak resmi.**
+- **Installer dan hook yang menulis konfigurasi ke banyak klien (codebase-memory-mcp, ECC, plugin Cognee):** cadangkan konfigurasi, baca skrip, verifikasi checksum, dan pasang hanya dari sumber resmi (ECC memperingatkan mirror berisi malware). Hook menjalankan skrip pada peristiwa alat; pin versi bukan audit keamanan (lihat 5.14, 5.15, dan 9.25).
+- **Jalur penghindar kontrol akses (opencode-free-bridge dan sejenisnya):** risiko blokir IP, rapuh, server tanpa autentikasi, pembaruan otomatis dari GitHub (rantai pasok), dan kemungkinan melanggar ketentuan layanan. Pilih jalur resmi (lihat 9.21).
 - **Jangan menempel API key di chat, screenshot, atau repositori.** Simpan di `.env` dan `.gitignore`. Key di aplikasi klien tersimpan di perangkat.
 - **Key Claude API:** buat workspace dan key terpisah per agen/bot dengan batas pengeluaran.
 - **Knowledge Base:** potongan dokumen dikirim ke penyedia embedding dan model chat; untuk dokumen sensitif jalankan keduanya lokal.
+- **Komputer cloud untuk agen (box):** anggap tidak privat; kunci `cb_...` rahasia; satu box dibagi semua agen; berkas dihapus bila tidur 14 hari; jangan masukkan akun pribadi atau data sensitif (lihat 5.16).
 - **Langganan konsumen lewat jalur tidak resmi** (mis. login Claude Pro/Max di alat pihak ketiga) berisiko diblokir; pakai API key resmi.
+- **Memori dan indeks kode (Cognee, codebase-memory-mcp):** berisi isi dokumen, kode, dan percakapan; dengan `LLM_API_KEY` isinya diproses penyedia; artefak graf tim jangan di-commit ke repositori publik; jangan membuka API tanpa autentikasi ke jaringan (lihat 5.14 dan 5.15).
 - **Memory layer dan claude-mem:** jangan simpan rahasia di vault yang dibaca agen; claude-mem merekam aktivitas agen (hasil alat, isi file) dan memampatkannya dengan model (data dan biaya). Gunakan penanda `<private>` dan baca skrip `npx`/`curl | bash` sebelum menjalankan.
+- **Model gratis yang dibayar dengan data atau iklan (Omnirush, Freebuff):** jangan kirim kode pribadi, data klien, atau data laboratorium; data yang masuk pelatihan tidak bisa ditarik kembali. Baca kebijakan dan pemberitahuan data tiap model (lihat 9.19 dan 9.20).
 - **Notebook pihak ketiga (Kaggle/Colab):** kode berjalan dengan akunmu. Baca dulu; jangan menempelkan Secrets, token Hugging Face, atau API key kecuali perlu (pakai token sekali pakai berizin minimal). Jangan bagikan keluaran sel yang memuat URL dan kata sandi. Jangan menjalankan skrip yang menghapus folder (`rmtree`) di PC sendiri. Tunnel membuka sesimu ke internet: pastikan ada autentikasi.
 - **oh-my-hermes:** pemasangan lewat `curl | sh`; README memuat prompt siap-tempel untuk agen AI agar memasang proyek: jalankan hanya atas keputusanmu. Banyak lane paralel menguras kuota (lihat 5.7 dan 6.8).
 - **OpenBot (preview):** agen bisa membaca dan mengubah file, menjalankan perintah, memakai jaringan, dan mengendalikan browser tanpa bertanya tiap kali; simpan cadangan dan berikan hanya tugas yang dipercaya. Lisensinya noncommercial (lihat 5.8).
 - **Paket gratis sering memakai data untuk pelatihan** (Gemini gratis, Mistral gratis, dan lain-lain). Jangan kirim data pribadi/rahasia lewat paket gratis.
 - **PC pribadi sebagai "tangan" agen (SSH dari VPS):** agen bisa menjalankan perintah apa pun dengan hak pengguna itu. Pakai akun Windows khusus berhak terbatas, SSH hanya lewat Tailscale, kunci SSH (bukan kata sandi), ACL, dan persetujuan perintah (lihat 5.9 dan 5.10).
 - **Pencarian web dan pengambilan URL:** kueri dikirim ke server pihak ketiga (Exa, Jina, dan lain-lain); jangan menulis data pribadi/rahasia saat pencarian menyala. Isi halaman yang masuk ke prompt tidak sepenuhnya tepercaya (risiko prompt injection).
+- **Platform agen SaaS untuk bisnis (Cody):** dokumen internal dan data pelanggan diproses penyedia; cek kebijakan privasi, lokasi data, dan penyedia model (lihat 10.12).
+- **Platform chat web self-hosted (LibreChat):** aktifkan autentikasi dan simpan di belakang jaringan privat; jangan menaruh key literal di `librechat.yaml`; batasi pengeluaran key `user_provided`; demo publik jangan dipakai untuk data atau key pribadi (lihat 3.10).
 - **Sistem multi-agen (agentic AI):** risiko kegagalan berantai, koordinasi rusak, dan perilaku tak terduga; tiap agen membawa akses dan kredensial sendiri. Batasi hak, pakai persetujuan dan audit (lihat 5.11).
 - **Supabase:** aktifkan Row Level Security di tiap tabel agar data tidak terbuka lewat API publik.
 - **Unsloth Studio:** alat sisi server (pencarian web, eksekusi kode) aktif secara bawaan dan berjalan sebagai penggunamu. Biarkan hanya lokal; `-H 0.0.0.0` dan `--cloudflare` memperluas paparan.
@@ -2138,22 +2907,30 @@ Produk yang menggabungkan beberapa lapisan dalam satu paket mudah dipakai tetapi
 | **ACP (Agent Client Protocol)** | Protokol agar klien/editor bisa memakai berbagai agen coding; dipakai OpenBot untuk menambah agen |
 | **Agen (agent)** | Program yang menjalankan siklus: rencana, alat, hasil, lalu mengulang |
 | **Agen asinkron** | Agen yang bekerja di belakang layar (biasanya di cloud) dan mengirim hasil setelah selesai, mis. Jules |
+| **Agent harness** | Perangkat lunak di sekeliling model (loop, alat, konteks, izin, verifikasi) yang mengubah model menjadi agen; Agent = Model + Harness |
 | **Agent-first IDE** | Editor kode yang dirancang di sekitar agen AI (Antigravity, Cursor, Windsurf) |
 | **Agentic AI** | Sistem banyak agen yang berkolaborasi dengan orkestrasi, memori bersama, dan pemecahan tujuan (menurut taksonomi akademik); sebagian praktisi memakainya sebagai kata sifat tingkat otonomi |
+| **AgentShield (ECC)** | Pemindai keamanan ECC untuk prompt, hook, konfigurasi MCP, izin, dan rahasia |
 | **Agregator** | Penyedia yang menyalurkan banyak model dari banyak pembuat (OpenRouter) |
 | **AI Agent** | Entitas tunggal berotonomi yang memakai alat untuk menyelesaikan tugas dalam lingkup tertentu |
 | **API Gateway (Cherry Studio)** | Server lokal di Cherry Studio yang mengekspos penyedia/model yang sudah diatur lewat API kompatibel OpenAI dan Anthropic |
 | **API key** | Kunci rahasia untuk memakai API sebuah layanan |
 | **Base URL / endpoint** | Alamat API yang dituju aplikasi |
+| **Bus komunikasi antaragen (SwarmChat)** | Server chat dan CLI tempat agen saling kirim pesan, berkas, dan notifikasi |
 | **BYOK** | Bring Your Own Key: memakai key milikmu sendiri di aplikasi |
+| **CBM Lens** | Antarmuka browser lokal untuk menelusuri graf kodebase di codebase-memory-mcp |
 | **Channels (Cherry Studio)** | Fitur menghubungkan Agent ke aplikasi pesan (Telegram, Discord, Feishu, Slack) |
+| **Chat Completions / Responses API** | Dua gaya API OpenAI; "OpenAI-compatible" biasanya hanya Chat Completions, sedangkan agen baru sering memakai Responses |
 | **Chunk** | Potongan kecil dokumen (sekitar 200 sampai 500 karakter) yang divektorkan |
 | **Claude Console** | Dasbor developer Anthropic untuk membuat key, saldo, batas, dan Workbench; bukan penyedia model |
 | **Code Mate** | Halaman Cherry Studio untuk memasang, mengonfigurasi, dan menjalankan CLI coding (Claude Code, OpenCode, Hermes Agent, dan lain-lain) |
 | **Combo** | Gabungan beberapa penyedia jadi satu penyedia virtual (istilah 9Router) |
 | **Connector** | Istilah lain untuk server MCP (web atau desktop) yang memberi Claude akses ke aplikasi lain |
+| **Cordis (arsitektur plugin)** | Kerangka "semuanya plugin" yang dipakai DeepSeek Harness agar model, alat, sesi, dan UI bisa diganti lewat konfigurasi |
 | **Cowork** | Tab agen otonom di Claude Desktop yang bekerja di komputer pengguna |
 | **Crawl4AI** | Pengambil halaman yang berjalan lokal dengan Chromium headless dan rendering JavaScript |
+| **Creator mode (DeepSeek Harness)** | Mode tempat agen membuat dan memasang plugin lewat chat |
+| **Daemon** | Proses latar belakang yang berjalan terus; codebase-memory-mcp memakai satu daemon koordinasi per akun |
 | **DAG (graph run)** | Graf node kerja kecil yang saling bergantung; node siap berjalan paralel (`/dag-ulw`) |
 | **Dataset (JSONL)** | Kumpulan contoh latihan, sering berformat JSONL (satu contoh per baris) |
 | **DPO / RLHF / GRPO** | Teknik pelatihan penyelarasan berbasis preferensi atau hadiah |
@@ -2161,22 +2938,34 @@ Produk yang menggabungkan beberapa lapisan dalam satu paket mudah dipakai tetapi
 | **Exa MCP (exaMCP)** | Server MCP hosted milik Exa untuk pencarian web; bisa dipakai tanpa key pada paket gratis yang dibatasi; penyedia pencarian default di Cherry Studio |
 | **Extensions (.mcpb)** | Server MCP yang dikemas untuk pemasangan sekali klik di Claude Desktop |
 | **Fallback / failover** | Pindah otomatis ke model/penyedia lain saat gagal atau kuota habis |
+| **Fallback multi-key** | Beberapa key per penyedia yang dicoba berurutan saat satu key kena batas |
 | **Fine-tuning** | Melanjutkan pelatihan model jadi dengan dataset sendiri agar cocok dengan gaya, format, atau bidang tertentu |
 | **Fork (VS Code)** | Salinan VS Code yang dimodifikasi menjadi aplikasi terpisah (Cursor, Windsurf) |
 | **Gateway / router AI** | Perantara yang mengatur ke penyedia mana permintaan dikirim |
+| **GLiNER** | Model kecil lokal untuk mengekstrak entitas, dipakai Cognee tanpa LLM |
 | **Harness / lapisan operasi** | Perangkat lunak di atas agen yang mengatur skill, pemilihan model, paralelisme, dan verifikasi (oh-my-hermes, oh-my-claudecode) |
+| **Jam saldo / Freebucks (Freebuff)** | Satuan jatah di Freebuff: 1 jam = 5 Freebucks; jatah gratis harian dipotong dikali pengali tiap model |
 | **Jina Reader** | Layanan yang mengubah URL menjadi teks/Markdown siap pakai LLM (`https://r.jina.ai/<URL>`); penyedia pengambil URL default di Cherry Studio |
 | **Klien chat** | Aplikasi untuk mengobrol dengan banyak model (Cherry Studio) |
 | **Knowledge Base (Cherry Studio)** | Fitur RAG untuk menjawab dari file, folder, URL, dan catatanmu |
+| **Knowledge graph** | Peta entitas dan hubungannya yang bisa ditelusuri; dasar memori Cognee dan indeks kodebase CBM |
+| **Kompaksi konteks** | Meringkas riwayat percakapan agar muat dalam jendela konteks |
 | **Konteks (context window)** | Jumlah token yang bisa "diingat" model dalam satu permintaan |
 | **Kuantisasi** | Mengecilkan presisi bobot model (mis. 4-bit) untuk menghemat memori |
 | **Kuota** | Jatah pemakaian gratis per menit/hari/bulan |
+| **KV cache** | Memori sementara konteks yang dipakai model saat menjawab; membesar bila konteks panjang |
 | **Lane** | Jalur kerja di oh-my-hermes dengan kategori kerja dan rantai model sendiri |
+| **Lapisan perangkat (agent-device)** | Alat yang memberi agen "mata dan tangan" di simulator dan perangkat lewat CLI, MCP, atau Node.js |
+| **LLM (Large Language Model)** | Model AI berskala besar yang dilatih dari teks untuk memprediksi token berikutnya; otak di lapisan 4 |
 | **LoRA / adapter** | Fine-tuning ringan yang hanya melatih matriks kecil tambahan (adapter); model dasar dibekukan |
 | **MCP** | Model Context Protocol: standar untuk menyambungkan alat ke model |
 | **Memory layer** | Penyimpanan di luar model tempat agen menulis dan membaca pengetahuan lintas sesi (mis. vault Obsidian) |
+| **Memory Vault (ECC)** | Penyimpanan memori Markdown lokal ECC yang bisa dibaca banyak harness |
 | **Messages API** | API native Claude (`/v1/messages`) dengan `x-api-key`, `anthropic-version`, dan `max_tokens` wajib |
+| **Mode RPC (Pi)** | Protokol JSON lewat stdin/stdout agar Pi bisa dikendalikan program lain |
 | **Model masking (model dilution)** | Penjual API menyamarkan model murah sebagai model mahal (nama model dan identitas dipalsukan) |
+| **Model-agnostik** | Platform yang tidak terikat satu model dan bisa berganti model tanpa membangun ulang |
+| **MoE (mixture of experts)** | Model dengan banyak "pakar" yang hanya sebagian aktif per token, tetapi seluruh bobot tetap harus dimuat |
 | **Multiplexer (herdr)** | Terminal yang menampung banyak sesi/agen sekaligus dan menjaganya tetap hidup |
 | **Needle-in-a-haystack** | Uji konteks dengan menaruh satu fakta di tengah teks panjang lalu menanyakannya kembali |
 | **Notebook (Colab/Kaggle)** | Lingkungan Jupyter di cloud dengan mesin virtual sementara dan GPU terbatas |
@@ -2184,11 +2973,13 @@ Produk yang menggabungkan beberapa lapisan dalam satu paket mudah dipakai tetapi
 | **OpenSSH Server** | Fitur opsional Windows yang harus diaktifkan agar PC bisa dimasuki lewat SSH |
 | **Orkestrator** | Komponen yang membagi tujuan menjadi subtugas dan mengoordinasikan beberapa agen |
 | **Overfitting** | Model menghafal data latih sehingga buruk pada data baru |
+| **Parameter** | Bobot yang dipelajari model (7B = 7 miliar); menentukan ukuran dan kebutuhan memori |
 | **Penyedia (provider)** | Layanan yang menjalankan model dan melayani API |
 | **Plugin (Claude Code)** | Paket yang menggabungkan skill, hook, dan MCP; jalan lokal, beda dengan skill ZIP di claude.ai |
 | **PolyForm Noncommercial** | Lisensi source-available: gratis untuk pribadi/riset, komersial butuh lisensi; bukan sumber terbuka menurut OSI |
 | **Prompt injection** | Instruksi tersembunyi di isi halaman/dokumen yang mencoba mengarahkan model |
 | **Pull request (PR)** | Usulan perubahan kode di GitHub yang bisa ditinjau sebelum digabung |
+| **Q4_K_M** | Format kuantisasi 4-bit yang umum sebagai titik tengah antara ukuran dan kualitas |
 | **QLoRA** | LoRA di atas model berkuantisasi 4-bit agar muat di GPU kecil |
 | **RAG** | Retrieval-Augmented Generation: potongan dokumen relevan dicari lalu dikirim ke model bersama pertanyaan |
 | **Rate limit / 429** | Batas jumlah permintaan; 429 berarti batas terlewati |
@@ -2197,20 +2988,27 @@ Produk yang menggabungkan beberapa lapisan dalam satu paket mudah dipakai tetapi
 | **Remote tool endpoint / execution backend** | Tempat alat agen dijalankan (mis. PC lewat SSH), terpisah dari tempat agen berpikir (VPS) |
 | **Round-robin** | Bergiliran memakai beberapa key/penyedia |
 | **Row Level Security (RLS)** | Aturan keamanan database (Supabase/PostgreSQL) yang membatasi baris data yang boleh diakses tiap pengguna |
+| **Scout / Verify / Auditor (CBM)** | Tiga profil agen yang dipasang codebase-memory-mcp untuk menjelajah, memverifikasi, dan mengaudit |
 | **Self-hosted** | Dijalankan di perangkat/server milik sendiri |
+| **Server MCP jarak jauh (remote MCP)** | Server MCP yang dijangkau lewat URL HTTP (sering dengan login OAuth), bukan proses lokal |
 | **Service tier** | Kompromi biaya dan kecepatan pemrosesan (standard/flex/fast) |
 | **SFT** | Supervised fine-tuning: latihan dengan pasangan prompt dan jawaban |
+| **Sidik jari TLS** | Ciri khas cara klien membuka koneksi aman; sebagian layanan memakainya untuk membedakan klien resmi dari klien lain |
 | **Skill** | Instruksi tersimpan untuk tugas tertentu ("kartu resep"); connector memberi akses, skill menjelaskan caranya |
+| **Skrip `.ad`** | Skrip ulang yang direkam agent-device untuk dijalankan lagi tanpa model, mis. di CI |
 | **SSH / kunci SSH** | Protokol masuk ke command line komputer lain secara terenkripsi; kunci publik di tujuan, kunci privat di klien |
 | **Streaming** | Jawaban muncul bertahap, bukan sekaligus |
 | **Streaming palsu** | Jawaban ditunggu penuh lalu dipotong-potong seolah mengalir bertahap |
 | **Supabase** | Layanan backend (database PostgreSQL, autentikasi, penyimpanan) yang jadi pilihan bawaan banyak stack vibe coding |
+| **Swarm agents** | Beberapa sub-agen yang membagi tugas dan saling memeriksa (mis. di Omnirush) |
 | **Tailscale / tailnet** | VPN mesh berbasis WireGuard yang menyambung perangkatmu seolah satu LAN privat (tailnet), tanpa port forwarding atau IP publik |
+| **Test / evaluation harness** | Bangku uji yang menjalankan model pada tugas lalu menilai hasilnya; arti lama, berbeda dari agent harness |
 | **Token** | Satuan potongan teks yang dihitung untuk kuota dan biaya |
 | **Tool calling / function calling** | Kemampuan model meminta pemanggilan alat dalam format terstruktur |
 | **Unified Gateway** | Opsi di Code Mate yang mengarahkan CLI lewat gateway Cherry Studio agar bisa memakai model apa pun yang sudah diatur |
 | **Unified key (freellmapi)** | Kunci lokal `freellmapi-…` buatan router-mu sendiri; bukan key dari penyedia atau dari situs freellmapi |
 | **URL fetch provider** | Penyedia yang mengambil isi satu halaman web (Jina, Firecrawl, Crawl4AI), terpisah dari penyedia yang mencari |
+| **`user_provided` (LibreChat)** | Pengaturan agar tiap pengguna memasukkan API key-nya sendiri dari antarmuka |
 | **Vault (Obsidian)** | Folder berisi file Markdown yang dikelola aplikasi Obsidian; bisa dibaca dan ditulis agen |
 | **Vibe coding** | Membuat perangkat lunak dengan mendeskripsikan keinginan ke AI |
 | **Virtual Quota Fallback** | Fitur Kilo Code yang berpindah otomatis antar-profil penyedia saat batas kuota terlewati atau terjadi error |
@@ -2266,12 +3064,29 @@ Dikumpulkan agar tidak dianggap fakta:
 - Tailscale: batas paket gratis berbeda antar sumber (perubahan harga April 2026); langkah OpenSSH Server di Windows berasal dari pengetahuan umum.
 - AI Agent vs Agentic AI: taksonomi berasal dari satu makalah (2025) dan belum menjadi standar industri; pemakaian istilah bervariasi antar penulis.
 - Fine-tuning: peringkat alat berasal dari blog dan buletin (sebagian klaim pembuat alat); tidak ada evaluasi independen khusus Unsloth Studio (Beta); angka waktu latih berasal dari blog penyedia GPU dengan kondisi uji tidak jelas; kebutuhan VRAM dan jumlah contoh data adalah pedoman umum.
+- Spesifikasi model lokal: angka VRAM dan RAM dari beberapa panduan 2026 yang berbeda-beda; anggap perkiraan.
+- Freebuff: README dibaca 30 Oktober 2026; satuan jam baru berlaku sejak 15 Oktober 2026; apakah agen lokal tersambung (Claude Code/Codex) mengurangi saldo jam tidak dinyatakan eksplisit; daftar wilayah yang didukung tidak dirinci; katalog model dan pengali berubah; tab "Cowork" belum diperiksa.
+- Omnirush: hubungan dengan OpenAI, sumber dana, dan klaim angka tidak diverifikasi; halaman perbandingan ditulis sendiri; ketentuan layanan lengkap tidak dibaca; unit jatah harian tidak dipublikasikan.
+- opencode-free-bridge: ketentuan layanan OpenCode tidak dibaca; perilakunya sebagai penyedia di 9Router tidak diperiksa.
+- CodeBuddy: harga dan model Tencent per wilayah belum diverifikasi (sumber: dokumentasi dan ringkasan riset); klaim pelanggan dan testimoni KeyboardCat tidak diverifikasi.
+- Cody: halaman Pricing tidak dibaca; penyedia model dan kebijakan data tidak dirinci; produk sejenis (Chatbase, CustomGPT, Botpress, dan lain-lain) dan Cody Sourcegraph dari pengetahuan umum, belum dicek.
+- Agent harness: definisi bervariasi antar penulis; istilahnya populer sejak Februari 2026.
+- Pi: format `models.json`, daftar ekstensi, dukungan OAuth dan aturan penyedia soal langganan konsumen, dan kualitas dibanding harness lain.
+- LibreChat: detail instalasi (layanan pendukung), cara penyimpanan key `user_provided`, dampak bergabung dengan ClickHouse, dan kemampuan agen belum diuji; produk sejenis (Open WebUI, LobeChat, AnythingLLM, Dify, Flowise) dari pengetahuan umum.
+- Free Claude Code: klaim 1,3 miliar token gratis, hemat 90%, dan "ToS friendly"; kepatuhan tiap penyedia; apakah berjalan di Termux (Python 3.14, uv); *claude-code-router* dari pengetahuan saya.
+- agent-device: dukungan host Windows, harga layanan perangkat cloud, klaim pelanggan dan unduhan; produk serupa (Playwright MCP, XcodeBuildMCP, mobile-mcp) dari pengetahuan umum.
+- DeepSeek Harness: kebijakan privasi dan syarat tidak dibaca; detail penyedia dan konfigurasi custom provider dari sumber pihak ketiga; perbedaan nama model antar sumber; apakah berjalan di Termux; plugin eksperimental.
+- Cognee: kualitas mode tanpa key (demo), detail penyedia LLM, plugin dari repositori `cognee-integrations`, skor benchmark BEAM (proyek sendiri), dan kelayakan di Termux (torch CPU untuk GLiNER).
+- ECC: matriks dukungan platform (halaman terpotong), tingkat dukungan adaptor Antigravity di aplikasi desktop 2.0 vs IDE, apakah DeepSeek Harness membaca skill `SKILL.md`, panduan adaptasi manual tidak dibaca, dan klaim jumlah agen dan skill.
+- box (Simular): kebijakan privasi dan syarat, biaya kredit dan model yang memakainya, daftar harness yang didukung (klaim halaman), dan ketersediaan konektor per paket.
+- SwarmChat: klaim benchmark dan blog "Introducing SwarmChat" tidak dibaca, kesesuaian paket PyPI dengan repositori, enkripsi data, kelayakan di Termux, dan produk serupa (A2A, MCP agent mail) dari pengetahuan umum.
+- codebase-memory-mcp: klaim performa (10 kali lebih sedikit token) dari preprint proyek sendiri, klaim keamanan rilis (SLSA, VirusTotal), kelayakan di Termux, dukungan DeepSeek Harness, dan produk serupa (Serena, Sourcegraph, Greptile) dari pengetahuan umum.
 
 ---
 
 ## 15. Tanya-Jawab Cepat
 
-*Pertanyaan diberi nomor berurut (1 sampai 50) agar mudah dirujuk.*
+*Pertanyaan diberi nomor berurut (1 sampai 69) agar mudah dirujuk.*
 
 **1. Bagaimana memakai semua model dalam satu tempat?**
 Pakai klien chat (Cherry Studio di PC, Chatbox/RikkaHub di HP) dengan penyedia Gemini dan satu penyedia OpenAI-compatible untuk geraikita. Tambahkan gateway bila ingin fallback.
@@ -2423,6 +3238,63 @@ Melanjutkan pelatihan model jadi dengan dataset sendiri (lazimnya LoRA atau QLoR
 **50. Apakah Unsloth Studio yang direkomendasikan untuk fine-tuning?**
 Tidak mutlak. Unsloth (pustaka) unggul di efisiensi satu GPU; LLaMA-Factory lebih ramah untuk pemula dengan antarmuka web; TRL untuk penyelarasan; Axolotl untuk produksi. Unsloth Studio masih Beta dan belum ada evaluasi independen khususnya (lihat 2.14).
 
+**51. Apa itu LLM dan berapa spesifikasi minimum untuk menjalankannya di PC lokal?**
+Model AI besar yang memprediksi token berikutnya. Minimum praktis: GPU 8 GB VRAM (atau Mac 16 GB memori terpadu) + RAM 16 GB untuk model 7 sampai 8B Q4; tanpa GPU bisa tetapi lambat (lihat 2.15).
+
+**52. Apa maksud "OpenAI compatible"?**
+API yang menerima format permintaan OpenAI (terutama Chat Completions) sehingga cukup mengganti base_url, API key, dan nama model; tidak menjamin parameter, perilaku, atau model yang sama (lihat 2.16).
+
+**53. Apa itu Freebuff (CLI dan Desktop) dan di lapisan mana?**
+Agen coding gratis didanai iklan, versi gratis Codebuff, dengan CLI, desktop, web, dan ponsel; lapisan 1, 2, dan 4 dalam satu paket (lihat 9.19).
+
+**54. Bagaimana rincian pemakaian gratis Freebuff, dan apakah BYOK memotong jatahnya?**
+Jatah gratis 5 jam per hari (4 jam bila VPN) dikali pengali model; agen lokal tersambung (Claude Code/Codex) terpisah dari katalog, sedangkan memasukkan API key sendiri tidak ditemukan di dokumentasi (lihat 9.19).
+
+**55. Apa itu Omnirush dan apa "bayaran" gratisnya?**
+Agen coding dan riset gratis (desktop dan CLI) dengan model GPT 6 menurut situs; bayarannya data yang boleh dipakai melatih model dan dibagikan ke mitra (lihat 9.20).
+
+**56. Apa fungsi opencode-free-bridge dan risikonya?**
+Adapter lokal OpenAI-compatible untuk model gratis OpenCode dengan meniru klien resmi; menghindari pembatasan akses sehingga berisiko diblokir dan kemungkinan melanggar ketentuan; pilih jalur resmi (lihat 9.21).
+
+**57. Apa itu CodeBuddy?**
+Dua produk berbeda: codebuddy.com (KeyboardCat; studio dan jasa pembuatan perangkat lunak) dan CodeBuddy Tencent (plugin, IDE, dan CLI agen coding) (lihat 9.22).
+
+**58. Apa itu Cody (meetcody.ai)?**
+Platform agen AI untuk bisnis (Assist, Convert, Live) berbasis pengetahuan perusahaan, model agnostik, dengan izin dan audit (lihat 10.12).
+
+**59. Apa itu AI agent harness?**
+Perangkat lunak di sekeliling model (loop, alat, konteks, izin, verifikasi) yang mengubahnya menjadi agen; Agent = Model + Harness; berada di lapisan 2 (lihat 5.12).
+
+**60. Apa itu Pi (pi.dev), apakah mendukung BYOK, dan di lapisan mana?**
+Harness coding terminal yang sengaja minimal dan dibentuk lewat ekstensi; BYOK ya (15+ penyedia + penyedia kustom); lapisan 1 dan 2 (lihat 9.23).
+
+**61. Apa itu LibreChat, apakah mendukung BYOK, dan di lapisan mana?**
+Platform chat web sumber terbuka yang dijalankan di server sendiri; BYOK ya (key admin, `user_provided`, atau endpoint kustom); lapisan 1 dengan fitur agen di lapisan 2 (lihat 3.10).
+
+**62. Apa itu Free Claude Code?**
+Proxy lokal plus peluncur yang mengarahkan 12 harness agen coding ke 61 penyedia dengan fallback model dan key; lapisan 3. Bukan model Claude gratis (lihat 6.9).
+
+**63. Apa itu agent-device?**
+Alat sumber terbuka yang memberi agen coding "mata dan tangan" di simulator dan perangkat mobile, web, TV, dan desktop; alat di bawah harness lapisan 2, tanpa BYOK sendiri (lihat 5.13).
+
+**64. Apa itu DeepSeek Harness?**
+Harness agen sumber terbuka berbasis plugin Cordis (desktop, web, CLI, SDK) dalam pratinjau; BYOK ya; lapisan 1 dan 2 (lihat 9.24).
+
+**65. Apa itu Cognee dan di lapisan mana?**
+Platform memori AI sumber terbuka berbasis knowledge graph untuk agen (`remember`, `recall`, `improve`, `forget`); memory layer pendamping harness lapisan 2; BYOK opsional dan bisa tanpa key (lihat 5.14).
+
+**66. Apa itu ECC dan bisakah dipasang di Antigravity Desktop dan DeepSeek Harness Desktop?**
+Paket skill, agen, hook, aturan, dan pemindai keamanan di atas harness. Antigravity punya target install native (`--target antigravity`, ECC 2.2.0+, ke `.agents/`); DeepSeek Harness tidak punya target resmi (lihat 9.25).
+
+**67. Apa itu box (box.simular.ai)?**
+Komputer Linux cloud untuk agen lewat server MCP jarak jauh (browser, klik, ketik, perintah); alat di bawah harness lapisan 2; dihapus bila tidur 14 hari berturut-turut (lihat 5.16).
+
+**68. Apa itu SwarmChat?**
+Server chat dan CLI sumber terbuka tempat agen saling kirim pesan dengan tampilan browser untuk manusia; bus komunikasi antaragen, bukan penyedia model (lihat 5.17).
+
+**69. Apa itu codebase-memory-mcp?**
+Server MCP lokal yang membangun knowledge graph persisten dari kodebase (kode, dokumen, IaC) untuk agen; tanpa API key; alat dan indeks di bawah harness lapisan 2 (lihat 5.15).
+
 ---
 
 ## 16. Sumber Rujukan
@@ -2475,6 +3347,24 @@ Tautan yang muncul dalam hasil pencarian selama percakapan (cek versi terbarunya
 - Tailscale: https://tailscale.com/plans/, https://tailscale.com/pricing-v2/, https://selfhostedworld.com/guides/what-is-tailscale
 - AI Agent vs Agentic AI: https://arxiv.org/pdf/2505.10468 dan https://www.ory.com/blog/ai-agents-vs-agentic-ai
 - Alat fine-tuning: https://techsy.io/blog/best-llm-fine-tuning-tools, https://buttondown.com/ultradune/archive/eval-003-fine-tuning-in-2026-axolotl-vs-unsloth, https://www.spheron.network/blog/axolotl-vs-unsloth-vs-torchtune/, https://www.index.dev/skill-vs-skill/ai-axolotl-vs-llama-factory-vs-unsloth
+- Agent harness: https://dev.to/julesrobineau/what-is-a-harness-everything-that-is-not-the-model-3hn, https://dev.to/bobbyhalljr/what-is-an-agent-harness-build-a-tiny-one-in-typescript-4fde, https://dev.to/cwilkins507/what-is-an-ai-agent-harness-2fce, https://gonimbus.ai/blog/what-is-an-agent-harness/, https://mer.vin/2026/08/the-agent-harness-stack-where-models-stop-and-systems-begin/
+- Spesifikasi model lokal: https://dev.to/kunal_d6a8fea2309e1571ee7/local-llm-hardware-guide-2026-vram-gpus-and-setup-tested-29hj, https://www.promptquorum.com/local-llms/local-llm-hardware-guide, https://vrlatech.com/llm-vram-requirements-2026/, https://toolhalla.ai/blog/best-gpus-for-running-ai-locally-2026
+- OpenAI-compatible: https://www.cometapi.com/openai-compatible-apis-explained/, https://dev.to/triumph1701/openai-compatible-is-not-enough-a-compatibility-checklist-for-coding-agents-1fl1, https://digitalocean.com/community/tutorials/openai-compatible-inference-apis-drop-in-alternatives-2026
+- Freebuff: https://freebuff.com, https://github.com/CodebuffAI/freebuff, https://www.bitdoze.com/freebuff-free-ai-coding-agent/
+- Omnirush: https://omnirush.ai dan https://omnirush.ai/privacy
+- opencode-free-bridge: https://github.com/azrinaldi/opencode-free-bridge
+- CodeBuddy: https://www.codebuddy.com, https://www.tencentcloud.com/document/product/1256/77266, https://rywalker.com/research/codebuddy
+- Cody: https://meetcody.ai
+- Pi: https://pi.dev
+- LibreChat: https://www.librechat.ai/, https://www.librechat.ai/en/docs/quick_start/custom_endpoints, https://www.librechat.ai/en/docs/configuration/librechat_yaml/object_structure/custom_endpoint, https://www.librechat.ai/docs/configuration/librechat_yaml/ai_endpoints
+- Free Claude Code: https://github.com/Alishahryar1/free-claude-code
+- agent-device: https://agent-device.dev
+- DeepSeek Harness: https://www.deepseek.com/en/harness/, https://docs.apiyi.com/en/scenarios/agent/deepseek-harness, https://aicybr.com/blog/deepseek-harness-dsh-architecture-quick-start, https://dev.to/clairebennett1/6-methods-to-deploy-deepseek-harness-locally-12ad
+- Cognee: https://github.com/topoteretes/cognee
+- ECC: https://github.com/affaan-m/ECC dan https://github.com/affaan-m/ECC/blob/main/docs/ANTIGRAVITY-GUIDE.md
+- box (Simular): https://box.simular.ai
+- SwarmChat: https://github.com/Pranjal2041/swarmchat
+- codebase-memory-mcp: https://github.com/DeusData/codebase-memory-mcp
 
 ---
 
